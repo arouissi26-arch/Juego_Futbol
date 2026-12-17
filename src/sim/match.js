@@ -339,7 +339,17 @@ function releaseKick(m, p, act) {
   p.ctl = 0;
   touch(m, p, act.type);
   const power = Math.hypot(b.vx, b.vy, b.vz);
-  m.events.push({ t: 'kick', p: p.i, kind: act.type, power, part, x: b.x, y: b.y, z: b.z });
+  m.events.push({
+    t: 'kick',
+    p: p.i,
+    kind: act.type,
+    power,
+    part,
+    x: b.x,
+    y: b.y,
+    z: b.z,
+    v: [b.vx, b.vy, b.vz],
+  });
   m.lastKick = { kind: d.kind, team: p.team, p: p.i, tick: m.tick };
   if (d.kind === 'shot') {
     m.stats.shots[p.team]++;
@@ -504,6 +514,10 @@ function tryControl(m) {
   if (chance(m.rng, pc)) {
     b.owner = p.i;
     p.ctl = 0;
+    // posesión nueva: decidir de cero (sin rumbo ni temporizador de una posesión anterior)
+    p.ai.next = 0;
+    p.ai.drib = null;
+    p.ai.holdT = 0;
     const c = b.y > 0.95 ? 'chest' : b.y > 0.55 ? 'thigh' : 'trap';
     if (rel > 5 && !p.act) startAction(m, p, c);
     b.vy = Math.min(b.vy, 0);
@@ -512,6 +526,13 @@ function tryControl(m) {
       fz = Math.cos(p.yaw);
     b.vx = p.vx * 0.8 + fx * 1.2;
     b.vz = p.vz * 0.8 + fz * 1.2;
+    // junto a la propia línea de gol el primer toque nunca va hacia la portería propia
+    const toOwn = -attackDir(m, p.team);
+    const gl = (m.mode.length / 2) * toOwn;
+    if (Math.abs(gl - b.x) < 3.5 && b.vx * toOwn > 0) {
+      b.vx = -toOwn * 0.6;
+      b.vz += Math.sign(b.z || 1) * 0.8;
+    }
     const wasPass =
       m.passTarget && m.passTarget.team === p.team && m.lastTouch.team === p.team && m.lastTouch.p !== p.i;
     if (wasPass) m.stats.passOk[p.team]++;
@@ -531,6 +552,43 @@ function tryControl(m) {
   }
 }
 
+// posición del jugador dentro de T segundos con el mismo modelo de aceleración (frenar 15, girar 12, acelerar 9)
+function predictRun(p, T, k = 1) {
+  let x = p.x,
+    z = p.z,
+    vx = p.vx,
+    vz = p.vz;
+  const tx = (p.ai.dvx || 0) * k,
+    tz = (p.ai.dvz || 0) * k;
+  const n = 6,
+    h = T / n;
+  for (let i = 0; i < n; i++) {
+    const ex = tx - vx,
+      ez = tz - vz;
+    const sp = hyp(vx, vz);
+    if (sp > 0.5) {
+      const ux = vx / sp,
+        uz = vz / sp;
+      const al = ex * ux + ez * uz;
+      const px = ex - al * ux,
+        pz = ez - al * uz;
+      const pl = hyp(px, pz);
+      const da = clamp(al, -15 * h, 9 * h);
+      const kp = pl > 0 ? Math.min(1, (12 * h) / pl) : 0;
+      vx += ux * da + px * kp;
+      vz += uz * da + pz * kp;
+    } else {
+      const e = hyp(ex, ez);
+      const kk = e > 0 ? Math.min(1, (9 * h) / e) : 0;
+      vx += ex * kk;
+      vz += ez * kk;
+    }
+    x += vx * h;
+    z += vz * h;
+  }
+  return { x, z };
+}
+
 function dribble(m, dt) {
   const b = m.ball;
   if (b.owner < 0) return;
@@ -541,11 +599,8 @@ function dribble(m, dt) {
   }
   const fx = Math.sin(p.yaw),
     fz = Math.cos(p.yaw);
-  const ahead = 0.42 + p.speed * 0.07;
-  const kx = p.x + fx * ahead,
-    kz = p.z + fz * ahead;
   const d = hyp(b.x - p.x, b.z - p.z);
-  if (d > 2.2 || b.y > 1.0) {
+  if (d > 2.6 || b.y > 1.0) {
     b.owner = -1;
     return;
   }
@@ -560,23 +615,61 @@ function dribble(m, dt) {
     b.vz = p.vz;
     return;
   }
-  // toques sincronizados con la zancada: el pie bueno toca al apoyar (φ≈0 izquierdo, φ≈0,5 derecho)
-  const prev = p.prevPhase ?? p.phase;
-  const touchPhase = p.foot === 'L' ? 0 : 0.5;
-  const crossed = (prev < touchPhase && p.phase >= touchPhase) || (touchPhase === 0 && p.phase < prev);
-  if (p.speed > 1.2) {
-    const behind = (b.x - kx) * fx + (b.z - kz) * fz < 0.25;
-    if (crossed && behind) {
-      const lead = p.speed > 6.5 ? 1.55 : 1.18; // en sprint se la adelanta más
-      b.vx = p.vx * lead + (kx - b.x) * 2.5;
-      b.vz = p.vz * lead + (kz - b.z) * 2.5;
-      m.events.push({ t: 'dribble', p: p.i, v: p.speed });
+  // Conducción. Cada toque da al balón la velocidad justa para que, con el rozamiento de rodadura,
+  // llegue un poco por delante de donde estará el jugador en el siguiente apoyo.
+  //  · control corto (sin sprint): toque en cada apoyo, balón a ~0,5–0,7 m
+  //  · sprint: toque largo con el pie bueno en cada zancada, balón a ~1–1,5 m
+  //  · cambio brusco de dirección: toque de corte inmediato (o arrastre en la media vuelta) si llega al balón
+  const sp = p.speed;
+  const dvl = hyp(p.ai.dvx || 0, p.ai.dvz || 0);
+  const ux = dvl > 0.6 ? p.ai.dvx / dvl : fx,
+    uz = dvl > 0.6 ? p.ai.dvz / dvl : fz;
+  const sprinting = !!p.ai.sprint && sp > 5.2;
+  const ahead = sprinting ? 0.55 + sp * 0.12 : 0.36 + sp * 0.07;
+  if (sp > 1.0 || dvl > 1.0) {
+    const prev = p.prevPhase ?? p.phase;
+    const crossedAt = (tp) => (prev < tp && p.phase >= tp) || (tp === 0 && p.phase < prev);
+    const footfall = sprinting ? crossedAt(p.foot === 'L' ? 0 : 0.5) : crossedAt(0) || crossedAt(0.5);
+    const since = m.tick - (p.ai.dribTick ?? -99);
+    const ldx = p.ai.dribDx ?? ux,
+      ldz = p.ai.dribDz ?? uz;
+    const turned = ldx * ux + ldz * uz < 0.82; // > ~35° desde el último toque
+    const reach = d < Math.max(1.05, ahead + 0.55);
+    const ballAhead = (b.x - p.x) * ux + (b.z - p.z) * uz;
+    const due = footfall && reach && ballAhead < ahead + 0.25;
+    const cut = turned && since >= 8 && d < 1.3;
+    if (due || cut) {
+      // tiempo hasta el siguiente toque y posición futura del jugador
+      const T = Math.max(0.22, ((sprinting ? 1 : 0.5) * strideFor(Math.max(sp, 2))) / Math.max(sp, 2));
+      // al cortar, el jugador frena (no se gira a toda velocidad)
+      if (cut && sp > 3) {
+        p.vx *= 0.82;
+        p.vz *= 0.82;
+      }
+      const fut = predictRun(p, T, cut ? 0.8 : 1);
+      const tx = fut.x + ux * ahead,
+        tz = fut.z + uz * ahead;
+      const ddx = tx - b.x,
+        ddz = tz - b.z;
+      const dist = hyp(ddx, ddz);
+      const avg = dist / T;
+      // velocidad inicial con la que, frenando por rodadura, recorre «dist» en T
+      const c = m.bc;
+      const v0 = Math.min(14, avg + 0.5 * (c.c0 + c.c1 * avg) * T);
+      if (dist > 1e-4) {
+        b.vx = (ddx / dist) * v0;
+        b.vz = (ddz / dist) * v0;
+      }
+      b.vy = 0;
+      p.ai.dribTick = m.tick;
+      p.ai.dribDx = ux;
+      p.ai.dribDz = uz;
+      m.events.push({ t: 'dribble', p: p.i, v: sp, cut });
     }
-    // corrección suave para que no se escape del todo
-    b.vx += (kx - b.x) * 2.2 * dt;
-    b.vz += (kz - b.z) * 2.2 * dt;
   } else {
     // parado: balón pegado al pie
+    const kx = p.x + fx * 0.42,
+      kz = p.z + fz * 0.42;
     b.vx += ((kx - b.x) * 14 - b.vx * 8) * dt;
     b.vz += ((kz - b.z) * 14 - b.vz * 8) * dt;
   }
@@ -607,8 +700,19 @@ function resolveTackle(m, p, act) {
     );
     if (!owner || chance(m.rng, pc)) {
       b.owner = -1;
-      b.vx = fx * (act.type === 'slide' ? 7 : 4) + (rand(m.rng) - 0.5) * 2;
-      b.vz = fz * (act.type === 'slide' ? 7 : 4) + (rand(m.rng) - 0.5) * 2;
+      // el defensor despeja hacia fuera de su portería, no hacia ella (al perseguir de espaldas)
+      let kx = fx,
+        kz = fz;
+      const toOwn = -attackDir(m, p.team);
+      if (kx * toOwn > 0.2) {
+        kx = -kx * 0.5;
+        kz = Math.sign(kz || p.z || 1) * Math.max(Math.abs(kz), 0.7);
+        const l = hyp(kx, kz) || 1;
+        kx /= l;
+        kz /= l;
+      }
+      b.vx = kx * (act.type === 'slide' ? 7 : 4) + (rand(m.rng) - 0.5) * 2;
+      b.vz = kz * (act.type === 'slide' ? 7 : 4) + (rand(m.rng) - 0.5) * 2;
       b.vy = 0.5;
       if (owner) {
         owner.cool = 0.5;
@@ -743,8 +847,19 @@ function checkBounds(m) {
 
 function goal(m, team) {
   m.score[team]++;
-  const scorer = m.lastTouch.p >= 0 ? m.players[m.lastTouch.p] : null;
-  const own = scorer && scorer.team !== team;
+  let scorer = m.lastTouch.p >= 0 ? m.players[m.lastTouch.p] : null;
+  // un desvío de un defensor (bloqueo, entrada) no es gol en propia: es del último que golpeó
+  const lk = m.lastKick;
+  if (
+    scorer &&
+    scorer.team !== team &&
+    /block|tackle|slide/.test(m.lastTouch.kind || '') &&
+    lk &&
+    lk.team === team &&
+    m.tick - lk.tick < 120
+  )
+    scorer = m.players[lk.p];
+  const own = !!scorer && scorer.team !== team;
   m.stats.goals.push({ team, p: scorer ? scorer.i : -1, own, t: m.clock, half: m.half });
   const shot = m.stats.shotMap[m.stats.shotMap.length - 1];
   if (shot && !own && shot.team === team) {
@@ -1088,16 +1203,32 @@ function movePlayers(m, dt) {
       } else if (/stepover|roulette|croqueta|flick|fakeShot|solePull|brake|turn180/.test(t)) control = 0.6;
     }
     // aceleración hacia la velocidad deseada
+    // descompuesta en la dirección de la carrera (acelerar / frenar) y lateral (girar):
+    // frenar y cambiar de dirección es más rápido que acelerar, como en un jugador real
     const ex = dvx - p.vx,
       ez = dvz - p.vz;
-    const e = hyp(ex, ez);
     const sp0 = hyp(p.vx, p.vz);
-    const braking = hyp(dvx, dvz) < sp0;
-    const amax = (braking ? 13 : accel) * dt * control;
-    if (e > 0) {
-      const k = Math.min(1, amax / e);
-      p.vx += ex * k;
-      p.vz += ez * k;
+    if (sp0 > 0.5 && accel < 20) {
+      const ux = p.vx / sp0,
+        uz = p.vz / sp0;
+      const along = ex * ux + ez * uz;
+      const px = ex - along * ux,
+        pz = ez - along * uz;
+      const pl = hyp(px, pz);
+      const aAlong = (along < 0 ? 15 : accel) * dt * control;
+      const aPerp = (p.human >= 0 ? 12 : 10.5) * dt * control;
+      const da = clamp(along, -aAlong, aAlong);
+      const kp = pl > 0 ? Math.min(1, aPerp / pl) : 0;
+      p.vx += ux * da + px * kp;
+      p.vz += uz * da + pz * kp;
+    } else {
+      const e = hyp(ex, ez);
+      const amax = (hyp(dvx, dvz) < sp0 ? 13 : accel) * dt * control;
+      if (e > 0) {
+        const k = Math.min(1, amax / e);
+        p.vx += ex * k;
+        p.vz += ez * k;
+      }
     }
     if (control === 0 && !a?.type?.startsWith('gkDive') && a?.type !== 'slide') {
       p.vx *= 1 - Math.min(1, 6 * dt);

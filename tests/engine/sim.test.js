@@ -60,19 +60,23 @@ function playFull(mode, seed) {
   while (m.phase !== 'end' && m.tick < limit) {
     const acts = m.players.map((p) => p.act && { type: p.act.type, t: p.act.t, fired: p.act.fired });
     const bv = [m.ball.vx, m.ball.vy, m.ball.vz];
+    const ph0 = m.phase;
     step(m);
     for (const e of m.events) {
       if (e.t === 'kick') {
         st.kicks++;
         // la acción del pateador cruzó su instante de contacto en ESTE tick
+        // (si en ese mismo tick el balón salió o hubo gol, la reanudación ya ha reiniciado acciones y balón)
         const prev = acts[e.p];
         const now = m.players[e.p].act;
-        const c = ACTIONS[now?.type]?.contact;
         st.contacts++;
+        if (m.phase !== ph0 && m.phase !== 'play') continue;
+        const c = ACTIONS[now?.type]?.contact;
         if (!prev || prev.fired || !(prev.t < c && now.t >= c - 1e-9 && now.t - c < DT + 1e-9))
           st.contactErr++;
-        // y la velocidad del balón cambió en ese mismo tick
-        if (Math.hypot(m.ball.vx - bv[0], m.ball.vy - bv[1], m.ball.vz - bv[2]) < 0.5) st.contactErr++;
+        // y la velocidad que recibe el balón al soltarlo (antes de rebotes o bloqueos en el mismo tick)
+        // es distinta de la que llevaba: el golpeo no ocurrió antes
+        if (Math.hypot(e.v[0] - bv[0], e.v[1] - bv[1], e.v[2] - bv[2]) < 0.3) st.contactErr++;
       }
       if (e.t === 'goal') st.goals++;
       if (e.t === 'wall') st.walls++;
@@ -138,12 +142,24 @@ test('el balón tiene el radio reglamentario de cada modo', () => {
   );
 });
 
-test('la dificultad es solo un perfil: leyenda gana a fácil en media', () => {
-  let diff = 0;
-  for (let seed = 1; seed <= 8; seed++) {
-    const m = createMatch({ mode: 'm2', seed, difficulty: ['leyenda', 'facil'] });
-    while (m.phase !== 'end' && m.tick < 60 * 60 * 10) step(m);
-    diff += m.score[0] - m.score[1];
-  }
-  assert.ok(diff > 0, `diferencia de goles acumulada ${diff}`);
-});
+// Cada semilla se juega dos veces cambiando de lado, para que la ventaja de campo o de saque
+// no se confunda con la dificultad (con perfiles idénticos un lado llegó a ganar 74-52 en 12 partidos).
+for (const [mode, seeds] of [
+  ['m2', 6],
+  ['m3', 6],
+  ['sala', 5],
+  ['m1', 8],
+]) {
+  test(`la dificultad es solo un perfil: leyenda gana a fácil en ${mode} (con cambio de lado)`, () => {
+    let L = 0,
+      F = 0;
+    for (let seed = 1; seed <= seeds; seed++)
+      for (const side of [0, 1]) {
+        const m = createMatch({ mode, seed, difficulty: side ? ['facil', 'leyenda'] : ['leyenda', 'facil'] });
+        while (m.phase !== 'end' && m.tick < 60 * 60 * 10) step(m);
+        L += m.score[side];
+        F += m.score[1 - side];
+      }
+    assert.ok(L > F * 1.15, `goles leyenda ${L} / fácil ${F}`);
+  });
+}

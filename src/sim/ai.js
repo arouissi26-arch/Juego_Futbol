@@ -2,7 +2,7 @@
 // precisión, agresividad, velocidad, portero): no hay comportamientos distintos por equipo.
 import { rand, chance, randNormal } from '../core/rng.js';
 import { ACTIONS } from './actions.js';
-import { G } from './physics.js';
+import { G, groundSpeedFor } from './physics.js';
 import {
   attackDir,
   ownGoalX,
@@ -18,6 +18,9 @@ const hyp = Math.hypot;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const NS = 31; // muestras de trayectoria (0…3 s cada 0,1 s)
 const SDT = 0.1;
+// velocidad de llegada de un pase raso de juego: firme, como en el fútbol real (≈ 1 s a 10 m)
+const WINDUP = ACTIONS.pass.contact;
+const passArrive = (d) => clamp(5.5 + d * 0.1, 5.5, 9);
 
 // Trayectoria muestreada una sola vez por tick para todos los jugadores.
 function sampleBall(m) {
@@ -117,6 +120,60 @@ function laneRisk(m, team, ax, az, bx, bz, lofted) {
   }
   return risk;
 }
+// Riesgo de un pase raso por tiempos: para cada rival, el punto más cercano de la línea;
+// cuándo llega allí el balón (velocidad media del pase) frente a cuándo llega el rival
+// (reacción + distancia / velocidad). 0 = limpio; ≥ 1 = casi seguro que lo corta.
+function laneRiskTimed(m, team, ax, az, bx, bz, arrive) {
+  const dx = bx - ax,
+    dz = bz - az;
+  const L = hyp(dx, dz) || 1;
+  const v0 = groundSpeedFor(L, arrive, m.bc);
+  const vavg = Math.max(3, (v0 + arrive) / 2);
+  let risk = 0;
+  for (const o of m.players) {
+    if (o.team === team || o.off) continue;
+    const t = clamp(((o.x - ax) * dx + (o.z - az) * dz) / (L * L), 0, 1);
+    const px = ax + dx * t,
+      pz = az + dz * t;
+    const d = Math.max(0, hyp(o.x - px, o.z - pz) - 0.75); // alcance de pierna
+    const tb = WINDUP + (t * L) / vavg; // el armado del golpeo también da tiempo al rival
+    const reaction = o.role === 'gk' ? 0.25 : 0.32;
+    const to = reaction + d / 6.5;
+    // también puede ganar la llegada: al final de la línea basta con estar más cerca que el receptor
+    risk += clamp((tb - to + 0.2) / 0.45, 0, 1.2);
+  }
+  return risk;
+}
+
+// Riesgo de un pase por alto: bloqueo en la salida y, sobre todo, quién llega antes a la caída,
+// el receptor o algún rival (con el tiempo de vuelo como margen para todos).
+function loftRisk(m, team, ax, az, bx, bz, rec) {
+  let risk = 0;
+  const L = hyp(bx - ax, bz - az);
+  const apex = clamp(2.2 + L * 0.12, 2.5, 12);
+  const T = WINDUP + (2 * Math.sqrt(2 * G * apex)) / G;
+  const tRec = rec ? 0.3 + Math.max(0, hyp(rec.x - bx, rec.z - bz) - 1) / 6.5 : T;
+  for (const o of m.players) {
+    if (o.team === team || o.off) continue;
+    if (hyp(o.x - ax, o.z - az) < 1.6) risk += 0.7; // tapa la salida
+    const tOpp = 0.3 + Math.max(0, hyp(o.x - bx, o.z - bz) - 1) / 6.5;
+    // el rival solo disputa si también llega antes de que bote el balón (o poco después)
+    if (tOpp < T + 0.6) risk += clamp((Math.max(tRec, T * 0.6) - tOpp + 0.35) / 0.6, 0, 1.2);
+  }
+  return risk;
+}
+
+// Peligro de una posición (0…1): cerca de la portería rival y centrado. Sirve para valorar
+// pases y conducciones por lo que acercan al gol, no solo por los metros ganados.
+function threat(m, team, x, z) {
+  const md = m.mode;
+  const gx = (attackDir(m, team) * md.length) / 2;
+  const d = hyp(gx - x, z);
+  const scale = Math.max(6, md.shootRange * 0.55);
+  const central = 1 - 0.6 * clamp(Math.abs(z) / (md.width / 2), 0, 1);
+  return Math.exp(-d / scale) * central;
+}
+
 function nearestOpp(m, team, x, z) {
   let bd = 1e9,
     best = null;
@@ -147,17 +204,21 @@ function bestPass(m, p, opts = {}) {
     const progress = ((tx - p.x) * dir) / md.length;
     const open = Math.min(8, nearestOpp(m, p.team, tx, tz).d);
     const lofted = d > 30 || opts.forceLoft;
-    let risk = laneRisk(m, p.team, p.x, p.z, tx, tz, lofted);
+    let risk = lofted
+      ? loftRisk(m, p.team, p.x, p.z, tx, tz, q)
+      : laneRiskTimed(m, p.team, p.x, p.z, tx, tz, passArrive(d));
     if (!lofted && risk > 0.6 && d > 14) {
-      const r2 = laneRisk(m, p.team, p.x, p.z, tx, tz, true);
+      const r2 = loftRisk(m, p.team, p.x, p.z, tx, tz, q);
       if (r2 < risk * 0.5) {
         risk = r2 + 0.15;
         q._loft = true;
       } else q._loft = false;
     } else q._loft = lofted;
     const backPassGk = q.role === 'gk' ? -0.6 : 0;
+    const gain = threat(m, p.team, tx, tz) - threat(m, p.team, p.x, p.z);
     const s =
       progress * 3.2 +
+      gain * 5 +
       open * 0.16 -
       risk * 1.9 -
       d * 0.012 +
@@ -179,10 +240,12 @@ function bestPass(m, p, opts = {}) {
     if (d > 38) continue;
     const space = nearestOpp(m, p.team, tx, tz).d;
     const reachOpp = space < 4;
-    const risk = laneRisk(m, p.team, p.x, p.z, tx, tz, false);
+    const risk = laneRiskTimed(m, p.team, p.x, p.z, tx, tz, 6);
     const progress = ((tx - p.x) * dir) / md.length;
+    const gain = threat(m, p.team, tx, tz) - threat(m, p.team, p.x, p.z);
     const s =
       progress * 3.6 +
+      gain * 5 +
       Math.min(space, 8) * 0.14 -
       risk * 2.1 -
       (reachOpp ? 0.8 : 0) -
@@ -217,6 +280,9 @@ function shotOption(m, p) {
     blockers * 0.8 +
     0.5 +
     (inBox ? 1 : 0) +
+    (blockers < 0.3 && d < md.shootRange * 0.9 ? 0.35 : 0) + // portería a la vista
+    // tirar «cobra» el peligro de la posición actual (misma escala que la ganancia de un pase)
+    threat(m, p.team, p.x, p.z) * (md.keepers ? 4 : 5) * (1 - Math.min(0.6, blockers * 0.3)) +
     randNormal(m.rng) * prof.noise * 0.2;
   const big = md.length > 60;
   const speed = big ? 21 + Math.min(9, d * 0.35) : clamp(12 + d * 0.65, 13, 23);
@@ -248,10 +314,19 @@ function dribbleDir(m, p) {
       dz = p.z - o.z;
     const d = hyp(dx, dz);
     if (d < 7 && d > 0.01) {
-      const w = 2.6 / (d * d);
-      fx += (dx / d) * w;
-      fz += (dz / d) * w;
+      // esquivar sobre todo en lateral: huir hacia atrás de un rival es meterse en la propia portería
+      const w = Math.min(4, 2.6 / (d * d));
+      fx += (dx / d) * w * 0.45;
+      fz += (dz / d) * w + (Math.abs(dz) < 0.3 * d ? (p.z > 0 ? -1 : 1) * w * 0.5 : 0);
     }
+  }
+  {
+    // nunca conducir hacia la propia portería cerca de ella; lejos, como mucho un poco hacia atrás
+    const l0 = hyp(fx, fz) || 1;
+    const back = (fx * dir) / l0;
+    const fromOwn = p.x * dir + md.length / 2;
+    const minBack = fromOwn < md.length * 0.35 ? 0.05 : -0.45;
+    if (back < minBack) fx = dir * minBack * l0;
   }
   // bandas y fondo
   const ez = md.width / 2 - Math.abs(p.z);
@@ -291,23 +366,35 @@ function ownerAI(m, p, ctx) {
     return;
   }
   if (p.act) {
-    p.ai.dvx = p.vx;
-    p.ai.dvz = p.vz;
+    // durante el control o un gesto: frenar, no seguir la carrera anterior a ciegas
+    const k = /trap|chest|thigh/.test(p.act.type) ? 0.5 : 1;
+    p.ai.dvx = p.vx * k;
+    p.ai.dvz = p.vz * k;
     return;
   }
   p.ai.next -= ctx.dt;
   const press = nearestOpp(m, p.team, p.x, p.z).d;
   const forced = p.ai.holdT > 4.5 || (press < 1.2 && p.ai.holdT > 1.6);
   if (p.ai.next <= 0 || forced) {
-    p.ai.next = prof.reaction * (0.7 + rand(m.rng) * 0.6);
+    // ritmo de decisión del conductor común a todos los niveles (replanificar a menudo le hace dudar);
+    // el nivel se nota en la calidad de la decisión (ruido) y de la ejecución (precisión)
+    p.ai.next = 0.42 + rand(m.rng) * 0.16;
     const shot = shotOption(m, p);
     const pass = bestPass(m, p);
     const [ddx, ddz] = dribbleDir(m, p);
     const space = Math.min(10, nearestOpp(m, p.team, p.x + ddx * 3, p.z + ddz * 3).d);
+    // rival delante en la trayectoria de conducción (a 1,5–4 m): conducir ahí es perderla
+    const blockAhead = Math.min(
+      nearestOpp(m, p.team, p.x + ddx * 1.5, p.z + ddz * 1.5).d,
+      nearestOpp(m, p.team, p.x + ddx * 4, p.z + ddz * 4).d,
+    );
+    const dribGain = threat(m, p.team, p.x + ddx * 4, p.z + ddz * 4) - threat(m, p.team, p.x, p.z);
     const dribS =
       space * 0.11 +
+      dribGain * 5 +
       0.1 -
-      (press < 1.6 ? 0.8 : 0) +
+      (press < 1.6 ? 0.8 : 0) -
+      (blockAhead < 1.6 ? 0.7 : 0) +
       (p.q - 0.7) +
       randNormal(m.rng) * prof.noise * 0.2 -
       (forced ? 3 : 0);
@@ -350,7 +437,7 @@ function ownerAI(m, p, ctx) {
     if (choice === 'pass') {
       const k = pass.lofted ? 'lofted' : 'ground';
       const type = pass.lofted ? (pass.d > 25 ? 'longPass' : 'cross') : 'pass';
-      const arrive = pass.through ? 4.5 : clamp(3 + pass.d * 0.12 + (press < 2 ? 1 : 0), 3, 7.5);
+      const arrive = pass.through ? 6 : passArrive(pass.d) + (press < 2 ? 0.8 : 0);
       requestKick(m, p, type, {
         kind: k,
         tx: pass.tx,
@@ -368,7 +455,17 @@ function ownerAI(m, p, ctx) {
       startAction(m, p, types[Math.floor(rand(m.rng) * types.length)], { dir: [ddx, ddz] });
       return;
     }
-    p.ai.drib = [ddx, ddz, space > 6 && p.stamina > 0.35];
+    // continuidad del rumbo salvo que haya un rival encima
+    let ndx = ddx,
+      ndz = ddz;
+    if (p.ai.drib && press > 2.2) {
+      ndx = ddx + p.ai.drib[0] * 0.8;
+      ndz = ddz + p.ai.drib[1] * 0.8;
+      const l = hyp(ndx, ndz) || 1;
+      ndx /= l;
+      ndz /= l;
+    }
+    p.ai.drib = [ndx, ndz, space > 6 && p.stamina > 0.35];
   }
   const [dx, dz, spr] = p.ai.drib || dribbleDir(m, p).concat(false);
   const top = topSpeed(m, p, spr);
@@ -388,7 +485,19 @@ function tacticalPos(m, p, attacking) {
   const L = md.length;
   let x, z;
   if (attacking) {
-    x = fx + bx * 0.55 + dir * L * 0.12;
+    // el bloque sube más cuanto más avanzado está el balón; los de arriba atacan el área
+    const adv = clamp((bx * dir) / (L / 2), -1, 1);
+    const line = md.formation[p.slot]?.[0] ?? 0; // −0,5 portería propia … 0,5 rival
+    x = fx + bx * 0.6 + dir * L * (0.11 + 0.07 * Math.max(0, adv));
+    if (line > -0.05 && adv > 0.25 && md.area) {
+      // delanteros: al área (punto de penalti / segundo palo)
+      const boxX = dir * (L / 2 - md.area.depth * (0.45 + (p.slot % 2) * 0.25));
+      x = x + (boxX - x) * clamp((adv - 0.25) * 2.2, 0, 1);
+    } else if (line > -0.2 && adv > 0.3) {
+      // centrocampistas: llegar al borde del área
+      const edgeX = dir * (L / 2 - md.area.depth - 3);
+      if ((edgeX - x) * dir > 0) x = x + (edgeX - x) * clamp((adv - 0.3) * 1.5, 0, 0.8);
+    }
     z = fz * 1.12 + bz * 0.22;
   } else {
     x = fx * 0.85 + bx * 0.5 - dir * L * 0.04;
@@ -622,7 +731,10 @@ function restartAI(m, p, ctx) {
         receiver: pass.q.i,
       });
     } else {
-      requestKick(m, p, type, { kind: 'ground', tx: p.x + dir * 6, tz: p.z * 0.5, arrive: 2 });
+      // sin compañero a quien pasar (1 contra 1): toque corto hacia el espacio para seguir conduciendo,
+      // nunca un balón regalado al rival
+      const [ddx, ddz] = dribbleDir(m, p);
+      requestKick(m, p, type, { kind: 'ground', tx: p.x + ddx * 1.6, tz: p.z + ddz * 1.6, arrive: 0.6 });
     }
     return;
   }
@@ -673,6 +785,7 @@ export function aiTick(m, dt) {
   for (const p of m.players) {
     p.ai.face = null;
     if (p.human >= 0) continue;
+    p.ai.pdv = [p.ai.dvx || 0, p.ai.dvz || 0, p.ai.sprint || 0];
     p.ai.dvx = p.ai.dvz = 0;
     p.ai.sprint = 0;
   }
@@ -784,15 +897,22 @@ export function aiTick(m, dt) {
         p.ai.next -= dt;
         const dOwner = hyp(owner.x - p.x, owner.z - p.z);
         if (first && p.ai.next <= 0 && !p.act && p.cool <= 0) {
-          p.ai.next = prof.reaction * (0.6 + rand(m.rng) * 0.8);
+          p.ai.next = 0.22 + rand(m.rng) * 0.16;
           const dBall = hyp(b.x - p.x, b.z - p.z);
-          if (dBall < 1.35 && chance(m.rng, 0.25 + prof.aggression * 0.45)) startAction(m, p, 'tackle');
+          const dOwnBall = hyp(b.x - owner.x, b.z - owner.z);
+          // entrar en el momento bueno: balón separado del pie del conductor (tras un toque)
+          // o más cerca de mí que de él; si no, temporizar
+          const moment = dBall < 1.3 && (dOwnBall > 0.6 || dBall < dOwnBall - 0.1);
+          if (moment && chance(m.rng, 0.3 + prof.aggression * 0.55)) startAction(m, p, 'tackle');
+          else if (dBall < 1.0 && dOwnBall > 0.35 && chance(m.rng, prof.aggression * 0.05))
+            startAction(m, p, 'tackle');
           else if (
             md.length > 30 &&
             dBall < 3.2 &&
             dBall > 1.8 &&
             owner.speed > 4 &&
-            chance(m.rng, prof.aggression * 0.12)
+            dOwnBall > 0.7 &&
+            chance(m.rng, prof.aggression * 0.06)
           ) {
             p.yaw = Math.atan2(b.x + b.vx * 0.3 - p.x, b.z + b.vz * 0.3 - p.z);
             startAction(m, p, 'slide');
@@ -823,15 +943,31 @@ export function aiTick(m, dt) {
           tz = tz * 0.35 + mz * 0.65;
         }
       } else if (attacking && owner && owner.team === team) {
-        // desmarque: alejarse del rival más cercano y ofrecer línea de pase
-        const no = nearestOpp(m, team, tx, tz);
-        if (no.o && no.d < 3) {
-          const dx = tx - no.o.x,
-            dz = tz - no.o.z;
-          const d = no.d || 1;
-          tx += (dx / d) * (3 - d) * 0.8;
-          tz += (dz / d) * (3 - d) * 0.8;
+        // desmarque de apoyo: entre varios puntos alrededor de la posición táctica, el que esté libre,
+        // con línea de pase limpia desde el poseedor y que gane terreno (se recalcula cada 0,3 s)
+        if (!p.ai.sup || m.tick >= p.ai.supT) {
+          p.ai.supT = m.tick + 18 + (p.i % 5);
+          const R = md.length > 60 ? 6 : md.length > 30 ? 3.5 : 2.2;
+          const dir = attackDir(m, team);
+          let bx2 = tx,
+            bz2 = tz,
+            bsc = -1e9;
+          for (let k = 0; k < 9; k++) {
+            const a = (k / 8) * Math.PI * 2;
+            const cx = k === 8 ? tx : tx + Math.cos(a) * R,
+              cz = k === 8 ? tz : tz + Math.sin(a) * R;
+            if (Math.abs(cz) > md.width / 2 - 1 || Math.abs(cx) > md.length / 2 - 1.5) continue;
+            const dd = hyp(cx - owner.x, cz - owner.z);
+            if (dd < 4) continue;
+            const open = Math.min(8, nearestOpp(m, team, cx, cz).d);
+            const risk = laneRiskTimed(m, team, owner.x, owner.z, cx, cz, passArrive(dd));
+            const sc = open * 0.25 - risk * 1.4 + ((cx - tx) * dir) / (R * 4) - (k === 8 ? 0 : 0.1);
+            if (sc > bsc) [bsc, bx2, bz2] = [sc, cx, cz];
+          }
+          p.ai.sup = [bx2 - tx, bz2 - tz];
         }
+        tx += p.ai.sup[0];
+        tz += p.ai.sup[1];
         // separación suave entre compañeros (la dura la impone la física)
         for (const q of mates) {
           if (q.i === p.i) continue;
@@ -845,6 +981,20 @@ export function aiTick(m, dt) {
       const far = hyp(tx - p.x, tz - p.z) > 8;
       moveTo(m, p, tx, tz, far && p.stamina > 0.4, 2.5);
       if (hyp(p.ai.dvx, p.ai.dvz) < 1) p.ai.face = Math.atan2(b.x - p.x, b.z - p.z);
+    }
+  }
+  // tiempo de reacción: tras cada golpeo, los jugadores de la IA siguen con lo que hacían durante
+  // «reaction × 0,45» s antes de responder a la nueva trayectoria (es lo que separa los niveles al leer el juego)
+  const lk = m.lastKick;
+  if (lk && m.tick - lk.tick >= 0) {
+    const since = (m.tick - lk.tick) / 60;
+    for (const p of m.players) {
+      if (p.off || p.human >= 0 || p.i === lk.p || b.owner === p.i || b.held === p.i || !p.ai.pdv) continue;
+      if (since < m.diff[p.team].reaction * 0.45) {
+        p.ai.dvx = p.ai.pdv[0];
+        p.ai.dvz = p.ai.pdv[1];
+        p.ai.sprint = p.ai.pdv[2];
+      }
     }
   }
 }

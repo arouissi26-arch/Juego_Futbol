@@ -1,0 +1,69 @@
+<!doctype html>
+<html>
+  <body style="margin: 0; background: #22303f">
+    <script type="module">
+      import * as THREE from 'three';
+      import { loadCharacterAsset, createCharacter } from '/src/actors/character.js';
+      import { getClipLibrary } from '/src/actors/clips.js';
+      import { createTeamAtlas, paintTeamAtlas } from '/src/actors/team-atlas.js';
+      import { DEFAULT_TEAMS, rosterFor } from '/src/ui/teams.js';
+      const q = new URLSearchParams(location.search);
+      const r = new THREE.WebGLRenderer({ antialias: true });
+      r.setPixelRatio(1);
+      r.setSize(innerWidth, innerHeight);
+      r.toneMapping = THREE.ACESFilmicToneMapping;
+      document.body.appendChild(r.domElement);
+      const s = new THREE.Scene();
+      s.background = new THREE.Color(0x2a3a4a);
+      s.add(new THREE.HemisphereLight(0xcfe0ff, 0x3a4a2a, 1.3));
+      const d = new THREE.DirectionalLight(0xfff2e0, 3);
+      d.position.set(3, 6, 4);
+      s.add(d);
+      const d2 = new THREE.DirectionalLight(0x88aaff, 1.2);
+      d2.position.set(-4, 3, -3);
+      s.add(d2);
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 20), new THREE.MeshStandardMaterial({ color: 0x356b35 }));
+      floor.rotation.x = -Math.PI / 2;
+      s.add(floor);
+      await loadCharacterAsset();
+      const lib = getClipLibrary();
+      const items = (q.get('c') || 'idle@0').split(',').map((x) => x.split('@'));
+      const teamIds = (q.get('t') || 'aur').split(',');
+      const gap = +(q.get('gap') || 1.4);
+      const atlases = {};
+      for (const id of new Set(teamIds)) {
+        const team = DEFAULT_TEAMS.find((t) => t.id === id);
+        const roster = rosterFor(team);
+        atlases[id] = { team, roster, atlas: await paintTeamAtlas(createTeamAtlas(), team, roster.map((p) => p.short)) };
+      }
+      items.forEach(([name, t, kitType], i) => {
+        const tid = teamIds[i % teamIds.length];
+        const { team, roster, atlas } = atlases[tid];
+        const player = { ...roster[(i * 3 + 1) % roster.length], row: (i * 3 + 1) % roster.length };
+        if (q.get('p')) Object.assign(player, JSON.parse(q.get('p')));
+        const ch = createCharacter({ team, player, atlas, kit: kitType || 'home', quality: q.get('quality') || 'high' });
+        ch.setLOD(+(q.get('lod') || 0));
+        ch.root.position.x = (i - (items.length - 1) / 2) * gap;
+        ch.root.rotation.y = (+(q.get('yaw') || 20) * Math.PI) / 180;
+        const mx = new THREE.AnimationMixer(ch.root);
+        const a = mx.clipAction(lib[name]);
+        a.play();
+        a.time = +t;
+        mx.update(0);
+        s.add(ch.root);
+      });
+      const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 28), innerWidth / innerHeight, 0.05, 200);
+      if (q.get('cam')) {
+        const v = q.get('cam').split(',').map(Number);
+        cam.position.set(v[0], v[1], v[2]);
+        cam.lookAt(v[3], v[4], v[5]);
+      } else {
+        cam.position.set(0, 1.25, Math.max(4.6, items.length * gap * 1.2));
+        cam.lookAt(0, 0.95, 0);
+      }
+      r.render(s, cam);
+      window.info = { calls: r.info.render.calls, tris: r.info.render.triangles };
+      window.done = true;
+    </script>
+  </body>
+</html>

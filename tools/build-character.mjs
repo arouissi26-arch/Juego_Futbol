@@ -3,7 +3,7 @@
 // Solo se usan RECURSOS de MakeHuman (CC0: malla, rig, pesos y targets). El código es propio.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { Document, NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { quantize, meshopt } from '@gltf-transform/functions';
 import { MeshoptSimplifier, MeshoptEncoder } from 'meshoptimizer';
 
@@ -521,26 +521,6 @@ const WEIGHTS = withExtra(
 const KIT = withExtra(kit, extraKit, 4);
 const NORM = normals(POS, IDX);
 
-// ---------- morph targets (complexiones y caras) ----------
-function morph(weightsSet) {
-  const p = dress(bodyPositions(shape(weightsSet)));
-  const full = withExtra(p, extraPos, 3);
-  const d = new Float32Array(NT * 3);
-  for (let i = 0; i < N * 3; i++) d[i] = full[i] - POS[i];
-  const nn = normals(full, IDX);
-  const dn = new Float32Array(NT * 3);
-  for (let i = 0; i < N * 3; i++) dn[i] = nn[i] - NORM[i];
-  return { d, dn };
-}
-const MORPHS = {
-  thin: morph(BUILDS.thin),
-  robust: morph(BUILDS.robust),
-  explosive: morph(BUILDS.explosive),
-  faceA: morph(FACES.faceA),
-  faceB: morph(FACES.faceB),
-  faceC: morph(FACES.faceC),
-};
-
 // ---------- LOD ----------
 function simplify(idx, targetTris, lockBorders = false) {
   const attrs = new Float32Array(NT * 4);
@@ -724,6 +704,41 @@ function finishRigid(p, idx, simplifyTo) {
     [I] = MeshoptSimplifier.simplify(I, P, 3, simplifyTo * 3, 0.1, []);
   return { p: P, idx: I, n: normals(P, I) };
 }
+// ---------- morph targets (complexiones y caras) ----------
+function morph(weightsSet, isFace) {
+  const p = dress(bodyPositions(shape(weightsSet)));
+  const full = withExtra(p, extraPos, 3);
+  const d = new Float32Array(NT * 3);
+  for (let i = 0; i < N * 3; i++) d[i] = full[i] - POS[i];
+  // la cabeza no cambia con la complexión; las caras solo cambian el rostro (no el cráneo bajo el pelo)
+  for (let k = 0; k < N; k++) {
+    let f = isFace ? 0 : 1;
+    if (kit[k * 4] === 7 || (kit[k * 4] === 1 && pos[k * 3 + 1] > neckY - 0.02)) {
+      if (!isFace) f = 0;
+      else {
+        const v = [pos[k * 3] - headC[0], pos[k * 3 + 1] - headC[1], pos[k * 3 + 2] - headC[2]];
+        const l = Math.hypot(...v);
+        f = 1 - coverage(v.map((x) => x / l), 0.35);
+      }
+    }
+    d[k * 3] *= f;
+    d[k * 3 + 1] *= f;
+    d[k * 3 + 2] *= f;
+  }
+  const nn = normals(full, IDX);
+  const dn = new Float32Array(NT * 3);
+  for (let i = 0; i < N * 3; i++) dn[i] = nn[i] - NORM[i];
+  return { d, dn };
+}
+const MORPHS = {
+  thin: morph(BUILDS.thin),
+  robust: morph(BUILDS.robust),
+  explosive: morph(BUILDS.explosive),
+  faceA: morph(FACES.faceA, true),
+  faceB: morph(FACES.faceB, true),
+  faceC: morph(FACES.faceC, true),
+};
+
 const top = Math.max(...headIdx.map((k) => POS[k * 3 + 1]));
 const hairMeshes = {};
 for (const [name, fn] of Object.entries(HAIR_STYLES)) {
@@ -821,26 +836,37 @@ function rigidNode(name, g, mat) {
     .setAttribute('POSITION', acc(P, 'VEC3'))
     .setAttribute('NORMAL', acc(g.n || normals(P, g.idx), 'VEC3'))
     .setMaterial(mat);
+  if (g.color) prim.setAttribute('COLOR_0', acc(Float32Array.from(g.color), 'VEC4'));
   const node = doc.createNode(name).setMesh(doc.createMesh(name).addPrimitive(prim));
   nodes[BONE_INDEX.get('Head')].addChild(node);
 }
 const hairMat = doc.createMaterial('hair').setRoughnessFactor(0.6);
 for (const [k, h] of Object.entries(hairMeshes)) rigidNode('hair_' + k, h, hairMat);
 rigidNode('beard', beard, hairMat);
-const eyeMat = doc.createMaterial('eye').setRoughnessFactor(0.15);
+const eyeMat = doc.createMaterial('eye').setRoughnessFactor(0.12);
 for (const [k, e] of [
   ['eye_L', eyeL],
   ['eye_R', eyeR],
 ]) {
-  const s = sphere(e.c, e.r * 0.98, 14, 10);
-  rigidNode(k, { p: s.p, idx: s.idx }, eyeMat);
+  const r = e.r * 0.98;
+  const sp = sphere(e.c, r, 22, 16);
+  const col = [];
+  for (let i = 0; i < sp.p.length; i += 3) {
+    const dz = (sp.p[i + 2] - e.c[2]) / r;
+    const iris = smoothstep(0.86, 0.9, dz),
+      pupil = smoothstep(0.955, 0.97, dz);
+    const c = [0.93 - 0.6 * iris - 0.3 * pupil, 0.91 - 0.66 * iris - 0.22 * pupil, 0.88 - 0.72 * iris - 0.14 * pupil];
+    col.push(...c.map((x) => Math.max(0.02, x)), 1);
+  }
+  rigidNode(k, { p: sp.p, idx: sp.idx, color: col }, eyeMat);
 }
 
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
 const rawBytes = await io.writeBinary(doc);
-await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+// Compresión meshopt SIN cuantizar posiciones: el shader de equipación necesita la posición de reposo en metros.
+doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });
 const glb = await io.writeBinary(doc);
 mkdirSync(OUT_DIR, { recursive: true });
 writeFileSync(new URL('footballer.glb', OUT_DIR), glb);

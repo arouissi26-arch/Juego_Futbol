@@ -24,7 +24,6 @@ import {
 } from './officiating.js';
 import { sweptNearXZ } from './collision-broadphase.js';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -1200,72 +1199,15 @@ bootShadows.visible = false;
 scene.add(bootShadows);
 const bootWorld = new THREE.Vector3();
 // The CC0 character is stored locally; rendering does not depend on a remote CDN.
-let characterAssets = [null, null],
-  goalieTextures = [null, null],
-  refereeTexture = null,
-  referee = null,
+let referee = null,
   assistants = [],
   fourthOfficial = null,
   clockState = null,
   dismissedPlayers = [],
   abandonedReason = null,
-  officials = createOfficiating(),
-  assetFailed = false;
-function goalkeeperTexture(source, team) {
-  try {
-    const image = source.image,
-      c = document.createElement('canvas');
-    c.width = image.width;
-    c.height = image.height;
-    let ctx = c.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(image, 0, 0);
-    let pixels = ctx.getImageData(0, 0, c.width, c.height),
-      d = pixels.data;
-    for (let k = 0; k < d.length; k += 4) {
-      let r = d[k],
-        g = d[k + 1],
-        b = d[k + 2],
-        isKit = team !== 1 ? r > 65 && r > g * 1.58 && r > b * 1.45 : b > 60 && b > r * 1.2 && b > g * 1.05;
-      if (isKit) {
-        let v = Math.max(r, g, b) / 255;
-        let color = team === 0 ? [18, 240, 80] : team === 1 ? [255, 228, 8] : [193, 62, 235];
-        d[k] = color[0] * v;
-        d[k + 1] = color[1] * v;
-        d[k + 2] = color[2] * v;
-      }
-    }
-    ctx.putImageData(pixels, 0, 0);
-    let tex = new THREE.CanvasTexture(c);
-    tex.flipY = source.flipY;
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
-  } catch (e) {
-    console.warn('No se pudo recolorear la equipación del portero', e);
-    return null;
-  }
-}
-for (let t = 0; t < 2; t++)
-  new GLTFLoader().load(
-    '/assets/football-' + (t ? 'blue' : 'red') + '.glb',
-    (gltf) => {
-      gltf.scene.traverse((o) => {
-        if (o.isMesh && o.material) {
-          o.material.roughness = 0.9;
-          if (o.material.map) {
-            o.material.map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-            if (!goalieTextures[t]) goalieTextures[t] = goalkeeperTexture(o.material.map, t);
-            if (t === 0 && !refereeTexture) refereeTexture = goalkeeperTexture(o.material.map, 2);
-          }
-        }
-      });
-      characterAssets[t] = gltf;
-    },
-    undefined,
-    (e) => {
-      assetFailed = true;
-      console.warn('No se pudo cargar el modelo de fútbol:', e);
-    },
-  );
+  officials = createOfficiating();
+// Modo compatibilidad: ya no se cargan los GLB de licencia desconocida ni se recolorea texturas en CPU.
+// Los jugadores se dibujan con el rig procedimental de abajo.
 
 // Original game-ready footballer: shared geometry/materials, one articulated rig per player.
 // Units are metres: the head reaches approximately 1.82 m, the goal is 2.44 m.

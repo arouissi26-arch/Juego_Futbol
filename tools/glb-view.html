@@ -1,0 +1,16 @@
+<!doctype html><html><body style="margin:0;background:#556"><script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const q = new URLSearchParams(location.search);
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); document.body.appendChild(r.domElement);
+const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xffffff, 0x445566, 2)); const d = new THREE.DirectionalLight(0xffffff, 2); d.position.set(2, 4, 3); s.add(d);
+const c = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.01, 100);
+new GLTFLoader().load(q.get('f'), (g) => {
+  const o = g.scene; s.add(o); const b = new THREE.Box3().setFromObject(o); const sz = b.getSize(new THREE.Vector3());
+  const bones = []; o.traverse((n) => { if (n.isBone) bones.push(n.name); });
+  window.info = { size: sz.toArray(), clips: g.animations.map((a) => a.name + ':' + a.duration.toFixed(2)), bones };
+  const m = new THREE.AnimationMixer(o); if (g.animations[1]) m.clipAction(g.animations[+(q.get('clip') || 0)]).play(); m.update(+(q.get('t') || 0.3));
+  const ctr = b.getCenter(new THREE.Vector3()); const h = Math.max(sz.x, sz.y, sz.z);
+  c.position.set(ctr.x + h * 0.9, ctr.y + h * 0.2, ctr.z + h * 1.9); c.lookAt(ctr); r.render(s, c); window.done = true;
+});
+</script></body></html>

@@ -1,0 +1,27 @@
+<!doctype html><html><body style="margin:0;background:#3a4250"><script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+const q = new URLSearchParams(location.search);
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); document.body.appendChild(r.domElement);
+const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xdde8ff, 0x445544, 1.6)); const d = new THREE.DirectionalLight(0xffffff, 2.5); d.position.set(2, 4, 3); s.add(d);
+const c = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.01, 100);
+const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
+L.load('/assets/footballer.glb', (g) => {
+  const lod = q.get('lod') || '0', hair = q.get('hair') || 'corto';
+  g.scene.traverse((o) => {
+    if (o.isMesh) {
+      if (o.name.startsWith('body_lod')) o.visible = o.name === 'body_lod' + lod;
+      if (o.name.startsWith('hair_')) o.visible = o.name === 'hair_' + hair;
+      if (o.name === 'beard') o.visible = q.has('beard');
+      o.material = new THREE.MeshStandardMaterial({ color: o.name.startsWith('hair') || o.name === 'beard' ? 0x2a1a10 : o.name.startsWith('eye') ? 0xffffff : 0xc89070, roughness: 0.7, flatShading: q.has('flat') });
+      if (o.morphTargetInfluences && q.get('m')) { q.get('m').split(',').forEach((kv) => { const [k, v] = kv.split(':'); o.morphTargetInfluences[o.morphTargetDictionary[k]] = +v; }); }
+    }
+  });
+  s.add(g.scene);
+  const yaw = +(q.get('yaw') || 25) * Math.PI / 180, dist = +(q.get('dist') || 5.2), ty = +(q.get('ty') || 0.95);
+  c.position.set(Math.sin(yaw) * dist, ty + 0.1, Math.cos(yaw) * dist); c.lookAt(0, ty, 0); r.render(s, c);
+  let tris = 0; g.scene.traverse((o) => { if (o.isMesh && o.visible) tris += o.geometry.index.count / 3; });
+  window.info = { tris, morphs: Object.keys(g.scene.getObjectByName('body_lod0').morphTargetDictionary || {}) }; window.done = true;
+});
+</script></body></html>

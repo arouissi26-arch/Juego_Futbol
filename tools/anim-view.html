@@ -1,0 +1,27 @@
+<!doctype html><html><body style="margin:0;background:#2c3440"><script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { getClipLibrary } from '/src/actors/clips.js';
+const q = new URLSearchParams(location.search);
+const items = (q.get('c') || 'idle@0').split(',').map((s) => s.split('@'));
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); document.body.appendChild(r.domElement);
+const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xdde8ff, 0x445544, 1.5)); const d = new THREE.DirectionalLight(0xffffff, 2.4); d.position.set(3, 5, 4); s.add(d);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 10), new THREE.MeshStandardMaterial({ color: 0x3d6b3d })); floor.rotation.x = -Math.PI / 2; s.add(floor);
+const lib = getClipLibrary();
+const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
+L.load('/assets/footballer.glb', (g) => {
+  const gap = 1.6, n = items.length;
+  items.forEach(([name, t], i) => {
+    const o = clone(g.scene); o.position.x = (i - (n - 1) / 2) * gap; o.rotation.y = +(q.get('yaw') || 30) * Math.PI / 180;
+    o.traverse((m) => { if (m.isMesh) { if (m.name.startsWith('body_lod')) m.visible = m.name === 'body_lod0'; if (m.name.startsWith('hair_')) m.visible = m.name === 'hair_corto'; if (m.name === 'beard') m.visible = false;
+      m.material = new THREE.MeshStandardMaterial({ color: m.name.startsWith('hair') ? 0x2a1a10 : m.name.startsWith('eye') ? 0xffffff : 0xc89070, roughness: 0.7 }); } });
+    const mx = new THREE.AnimationMixer(o); const c = lib[name]; if (!c) throw new Error('no clip ' + name);
+    const a = mx.clipAction(c); a.play(); a.time = +t; mx.update(0); s.add(o);
+  });
+  const cam = new THREE.PerspectiveCamera(28, innerWidth / innerHeight, 0.1, 100);
+  const w = n * gap; if (q.get('cam')) { const v = q.get('cam').split(',').map(Number); cam.position.set(v[0], v[1], v[2]); cam.lookAt(v[3], v[4], v[5]); } else { cam.position.set(0, 1.2, Math.max(4.5, w * 1.15)); cam.lookAt(0, 0.9, 0); } r.render(s, cam);
+  window.info = { clips: Object.keys(lib).length }; window.done = true;
+});
+</script></body></html>

@@ -8,7 +8,18 @@ import RIG from './rig-meta.js';
 
 export const SKIN_TONES = ['#f1c9a5', '#e0ac85', '#c68a62', '#a86d47', '#7d4a2c', '#5a3420'];
 export const HAIR_COLORS = ['#1a120c', '#3b2414', '#6b4423', '#a3743d', '#d8b46a', '#8a8a8a'];
-export const HAIR_STYLES = ['rapado', 'corto', 'tupe', 'afro', 'melena', 'coleta', 'mono', 'cresta', 'rizos', 'calvo'];
+export const HAIR_STYLES = [
+  'rapado',
+  'corto',
+  'tupe',
+  'afro',
+  'melena',
+  'coleta',
+  'mono',
+  'cresta',
+  'rizos',
+  'calvo',
+];
 export const BUILDS = [
   { name: 'alto y delgado', morph: { thin: 1 }, scale: 1.045 },
   { name: 'medio', morph: {}, scale: 1.0 },
@@ -18,11 +29,28 @@ export const BUILDS = [
 export const FACES = [{}, { faceA: 0.8 }, { faceB: 0.8 }, { faceC: 0.8 }, { faceA: 0.4, faceC: 0.5 }];
 // 22 colores de botas (principal, detalle)
 export const BOOT_COLORS = [
-  ['#111111', '#f5d000'], ['#ffffff', '#e11d48'], ['#f43f5e', '#111111'], ['#22d3ee', '#111827'], ['#a3e635', '#111111'],
-  ['#f97316', '#ffffff'], ['#1d4ed8', '#f5f5f5'], ['#d4d4d8', '#0ea5e9'], ['#facc15', '#1f2937'], ['#7c3aed', '#fde68a'],
-  ['#ec4899', '#ffffff'], ['#0f172a', '#22c55e'], ['#b91c1c', '#fbbf24'], ['#10b981', '#ffffff'], ['#eab308', '#7c2d12'],
-  ['#0ea5e9', '#f97316'], ['#f5f5f4', '#111111'], ['#292524', '#f43f5e'], ['#65a30d', '#fef08a'], ['#fb7185', '#1e293b'],
-  ['#14b8a6', '#111111'], ['#9ca3af', '#ef4444'],
+  ['#111111', '#f5d000'],
+  ['#ffffff', '#e11d48'],
+  ['#f43f5e', '#111111'],
+  ['#22d3ee', '#111827'],
+  ['#a3e635', '#111111'],
+  ['#f97316', '#ffffff'],
+  ['#1d4ed8', '#f5f5f5'],
+  ['#d4d4d8', '#0ea5e9'],
+  ['#facc15', '#1f2937'],
+  ['#7c3aed', '#fde68a'],
+  ['#ec4899', '#ffffff'],
+  ['#0f172a', '#22c55e'],
+  ['#b91c1c', '#fbbf24'],
+  ['#10b981', '#ffffff'],
+  ['#eab308', '#7c2d12'],
+  ['#0ea5e9', '#f97316'],
+  ['#f5f5f4', '#111111'],
+  ['#292524', '#f43f5e'],
+  ['#65a30d', '#fef08a'],
+  ['#fb7185', '#1e293b'],
+  ['#14b8a6', '#111111'],
+  ['#9ca3af', '#ef4444'],
 ];
 
 let template = null;
@@ -121,7 +149,10 @@ export function createCharacter(opts) {
   applyKit(ch, opts);
   // accesorios
   const addRing = (bone, r, h, color, offset, rot) => {
-    const m = new THREE.Mesh(ring(r, h), new THREE.MeshStandardMaterial({ color, roughness: 0.7, side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(
+      ring(r, h),
+      new THREE.MeshStandardMaterial({ color, roughness: 0.7, side: THREE.DoubleSide }),
+    );
     const b = bones[bone];
     const w = RIG.rest[bone];
     m.position.set(offset[0] - w[0], offset[1] - w[1], offset[2] - w[2]);
@@ -133,14 +164,36 @@ export function createCharacter(opts) {
   const rest = RIG.rest;
   const along = (a, b, t) => rest[a].map((x, i) => x + (rest[b][i] - x) * t);
   const dirV = (a, b) => new THREE.Vector3(...rest[b]).sub(new THREE.Vector3(...rest[a])).normalize();
-  if (player.captain) addRing('LeftArm', 0.052, 0.045, '#f5c400', along('LeftArm', 'LeftForeArm', 0.5), dirV('LeftArm', 'LeftForeArm'));
+  if (player.captain)
+    addRing(
+      'LeftArm',
+      0.052,
+      0.045,
+      '#f5c400',
+      along('LeftArm', 'LeftForeArm', 0.5),
+      dirV('LeftArm', 'LeftForeArm'),
+    );
   if (player.wristbands) {
     for (const s of ['Left', 'Right'])
-      addRing(s + 'ForeArm', 0.036, 0.05, opts.team?.colors?.shirt2 || '#ffffff', along(s + 'ForeArm', s + 'Hand', 0.86), dirV(s + 'ForeArm', s + 'Hand'));
+      addRing(
+        s + 'ForeArm',
+        0.036,
+        0.05,
+        opts.team?.colors?.shirt2 || '#ffffff',
+        along(s + 'ForeArm', s + 'Hand', 0.86),
+        dirV(s + 'ForeArm', s + 'Hand'),
+      );
   }
   if (player.headband) {
     const hc = RIG.headCenter;
-    addRing('Head', 0.095, 0.024, '#ffffff', [hc[0], hc[1] + 0.045, hc[2] - 0.006], new THREE.Vector3(0, 1, -0.3).normalize());
+    addRing(
+      'Head',
+      0.095,
+      0.024,
+      '#ffffff',
+      [hc[0], hc[1] + 0.045, hc[2] - 0.006],
+      new THREE.Vector3(0, 1, -0.3).normalize(),
+    );
   }
   if (opts.kit === 'gk') {
     // guantes: manos algo mayores con material propio en el shader
@@ -199,5 +252,10 @@ export function applyKit(ch, { team, player = {}, kit = 'home', atlas, mode = 'f
   u.uSockTop.value = player.lowSocks ? RIG.kneeT + 0.2 : RIG.kneeT + 0.08;
   if (atlas) u.uAtlas.value = atlas.tex;
   const num = player.number ?? 0;
-  u.uDigits.value.set(num >= 10 ? Math.floor(num / 10) % 10 : 0, num % 10, player.row ?? 0, kit === 'ref' ? 0 : 1);
+  u.uDigits.value.set(
+    num >= 10 ? Math.floor(num / 10) % 10 : 0,
+    num % 10,
+    player.row ?? 0,
+    kit === 'ref' ? 0 : 1,
+  );
 }

@@ -81,7 +81,10 @@ function star(ctx, x, y, r) {
 }
 
 export function createTeamAtlas() {
-  const canvas = typeof OffscreenCanvas !== 'undefined' && false ? new OffscreenCanvas(1024, 1024) : document.createElement('canvas');
+  const canvas =
+    typeof OffscreenCanvas !== 'undefined' && false
+      ? new OffscreenCanvas(1024, 1024)
+      : document.createElement('canvas');
   canvas.width = canvas.height = 1024;
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;

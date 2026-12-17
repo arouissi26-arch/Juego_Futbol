@@ -108,19 +108,28 @@ export class CameraRig {
       fov = 42;
       lerp = 5;
     } else if (view === 'replayHigh') {
-      T.set(focus.x * 0.7, L > 60 ? 30 : 15, W / 2 + (L > 60 ? 18 : 8));
+      // en el hueco entre la banda y la grada, alta: nunca dentro de la grada
+      T.set(focus.x * 0.7, L > 60 ? 26 : 12, W / 2 + (L > 60 ? 4 : 2));
       Lk.set(focus.x, 0, focus.z);
-      fov = 30;
+      fov = L > 60 ? 38 : 44;
       lerp = 4;
     } else if (view === 'celebration') {
       const p = this.override.target;
       const a = this.override.t * 0.35;
       T.set(p.x + Math.cos(a) * 4.5, 1.7, p.z + Math.sin(a) * 4.5 + 1.5);
+      // nunca dentro de la grada: dentro del recinto del campo
+      T.x = THREE.MathUtils.clamp(T.x, -L / 2 - 3, L / 2 + 3);
+      T.z = THREE.MathUtils.clamp(T.z, -W / 2 - 2, W / 2 + 3);
       Lk.set(p.x, 1.2, p.z);
       fov = 34;
       lerp = 2.5;
     }
     if (this.override) this.override.t += dt;
+    // corte de realización al entrar o salir de un plano especial (como en TV):
+    // evita que la cámara atraviese gradas o techos al interpolar
+    if (view !== this._lastKind && (this.override || this._lastOverride)) this.first = true;
+    this._lastKind = view;
+    this._lastOverride = !!this.override;
     if (this.first) {
       this.pos.copy(T);
       this.look.copy(Lk);

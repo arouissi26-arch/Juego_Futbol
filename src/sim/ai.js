@@ -143,7 +143,7 @@ function bestPass(m, p, opts = {}) {
     const d = hyp(tx - p.x, tz - p.z);
     if (d < 3 || d > (md.length > 60 ? 50 : md.length * 0.8)) continue;
     // fuera de juego: no pasar a quien esté adelantado
-    if (m.offsideFlagsPreview && m.offsideFlagsPreview.has(q.i)) continue;
+    if (m.offsideFlagsPreview && m.offsideFlagsPreview.includes(q.i)) continue;
     const progress = ((tx - p.x) * dir) / md.length;
     const open = Math.min(8, nearestOpp(m, p.team, tx, tz).d);
     const lofted = d > 30 || opts.forceLoft;
@@ -169,7 +169,7 @@ function bestPass(m, p, opts = {}) {
   // pase al hueco: delante del compañero mejor colocado que va hacia portería
   for (const q of teamPlayers(m, p.team)) {
     if (q.i === p.i || q.role === 'gk' || q.down > 0) continue;
-    if (m.offsideFlagsPreview && m.offsideFlagsPreview.has(q.i)) continue;
+    if (m.offsideFlagsPreview && m.offsideFlagsPreview.includes(q.i)) continue;
     const ahead = (q.x - p.x) * dir;
     if (ahead < 2) continue;
     const lead = 5 + rand(m.rng) * 5;
@@ -669,6 +669,7 @@ function restartAI(m, p, ctx) {
 export function aiTick(m, dt) {
   const md = m.mode;
   const b = m.ball;
+  m.offsideFlagsPreview = null;
   for (const p of m.players) {
     p.ai.face = null;
     if (p.human >= 0) continue;
@@ -713,18 +714,16 @@ export function aiTick(m, dt) {
   }
   const owner = b.owner >= 0 ? m.players[b.owner] : b.held >= 0 ? m.players[b.held] : null;
   // previsualización del fuera de juego para no pasar a jugadores adelantados
-  m.offsideFlagsPreview = null;
   if (md.offside && owner) {
     const dir = attackDir(m, owner.team);
     const defs = teamPlayers(m, 1 - owner.team)
       .map((o) => o.x * dir)
       .sort((a, c) => c - a);
     const line = Math.max(defs[1] ?? 0, b.x * dir, 0) + 0.2;
-    m.offsideFlagsPreview = new Set(
-      teamPlayers(m, owner.team)
-        .filter((q) => q.x * dir > line)
-        .map((q) => q.i),
-    );
+    // lista (no Set) para que el estado siga siendo serializable en JSON
+    m.offsideFlagsPreview = teamPlayers(m, owner.team)
+      .filter((q) => q.x * dir > line)
+      .map((q) => q.i);
   }
   for (const team of [0, 1]) {
     const prof = m.diff[team];

@@ -386,7 +386,7 @@ export class Menu {
     const teams = loadTeams();
     const t = JSON.parse(JSON.stringify(teams[sel % teams.length]));
     const s = el(`<div class="rf-screen"><h1 class="rf-h">Equipos y escudos</h1><div class="rf-row rf-anim">
-      <div class="rf-panel" style="max-height:62vh;overflow:auto;min-width:220px">${teams
+      <div class="rf-panel rf-teamlist" style="max-height:62vh;overflow:auto;min-width:220px">${teams
         .map(
           (x, i) =>
             `<button class="rf-btn" data-t="${i}" style="width:100%;margin-bottom:4px">${x.short} · ${x.name}</button>`,

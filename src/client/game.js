@@ -15,6 +15,7 @@ import { createBallView } from '../ball/ball-view.js';
 import { CameraRig } from '../fx/cameras.js';
 import { createPost, QUALITY } from '../fx/post.js';
 import { Particles } from '../fx/particles.js';
+import { QUICK_CHAT } from '../net/protocol.js';
 
 export const HUMAN_COLORS = [
   '#ffd23f',
@@ -90,8 +91,9 @@ export class Game {
     );
     // simulación
     const humans = cfg.humans.map((h, k) => ({ slot: k, team: h.team, color: k }));
+    this.net = cfg.net || null;
     this.sim =
-      cfg.remoteState ||
+      (this.net && this.net.sim) ||
       createMatch({
         mode: cfg.mode,
         options: cfg.options,
@@ -130,7 +132,11 @@ export class Game {
       });
       this.scene.add(ch.root);
       const anim = new PlayerAnimator(ch, this.lib);
-      this.views.push({ p, ch, anim, lod: 0, name: player.short, num: player.number });
+      const idx = p.i;
+      const view = { ch, anim, lod: 0, name: player.short, num: player.number };
+      // el jugador se busca siempre en el estado actual (online se sustituye el estado entero)
+      Object.defineProperty(view, 'p', { get: () => this.sim.players[idx] });
+      this.views.push(view);
     }
     // árbitros (solo visuales)
     this.refs = [];
@@ -206,7 +212,9 @@ export class Game {
       render: (alpha, dt) => this.render(alpha, dt),
     });
     onProgress(1, 'Listo');
-    this.state = md.length > 60 && cfg.intro !== false ? 'intro' : 'play';
+    this.state = md.length > 60 && cfg.intro !== false && !this.net ? 'intro' : 'play';
+    if (this.net) this.cfg.replays = false; // online el partido no se detiene para repeticiones
+    if (this.net) this.buildNetHUD();
     this.introT = 0;
     return this;
   }
@@ -235,8 +243,12 @@ export class Game {
     this.prev = this.snapshot();
     const basis = this.rig.inputBasis();
     const cmds = this.cfg.humans.map((h) => (h.device ? this.input.read(h.device, basis) : null));
-    if (this.cfg.netStep) this.cfg.netStep(cmds);
-    else step(this.sim, cmds);
+    if (this.net) {
+      // online: solo hay un humano local; los demás llegan del servidor
+      const mine = cmds[this.net.you] || this.input.read(this.cfg.localDevice || 'kb1', basis);
+      this.net.step(mine);
+      this.sim = this.net.sim;
+    } else step(this.sim, cmds);
     this.handleEvents(this.sim.events);
     this.recordReplay();
     if (this.sim.phase === 'end' && this.state !== 'end') {
@@ -913,7 +925,25 @@ export class Game {
     });
   }
 
+  buildNetHUD() {
+    const ping = document.createElement('div');
+    ping.className = 'rf-ping';
+    const chat = document.createElement('div');
+    chat.className = 'rf-chat';
+    this.hud.el.append(ping, chat);
+    this.net.on('ping', (ms) => (ping.textContent = `Ping ${ms} ms · Sala ${this.net.code}`));
+    this.net.on('chat', (m) => {
+      const d = document.createElement('div');
+      d.textContent = `${m.from}: ${QUICK_CHAT[m.k]}`;
+      d.style.borderLeft = `4px solid ${this.teams[m.team].colors.shirt}`;
+      chat.appendChild(d);
+      setTimeout(() => d.remove(), 4500);
+    });
+    this.net.on('reconnecting', () => (ping.textContent = 'Reconectando…'));
+  }
+
   onKey(e) {
+    if (this.net && /^Digit[1-6]$/.test(e.code)) this.net.say(+e.code.slice(5) - 1);
     if (e.code === 'Escape') this.togglePause();
     if (e.code === 'KeyC' && !e.repeat) this.showCam(this.rig.cycle());
     if (e.code === 'KeyP' && !e.repeat) this.togglePhoto();

@@ -577,3 +577,10 @@ button {
     top: 8px;
   }
 }
+a.rf-btn {
+  color: inherit;
+  display: block;
+}
+.rf-teamlist {
+  max-width: 320px;
+}

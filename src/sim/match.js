@@ -95,6 +95,8 @@ export function createMatch({
       charge: null,
       color: h.color ?? k,
       idle: 0,
+      fixed: h.fixed ?? null,
+      away: !!h.away,
     })),
     restart: null,
     kickoffTeam: 0,
@@ -781,7 +783,22 @@ function nearestToBall(m, team, exclude = new Set()) {
 function assignHumans(m) {
   for (const p of m.players) p.human = -1;
   const taken = new Set();
+  // primero los humanos con jugador fijo (online: cada persona lleva siempre al mismo)
   for (const h of m.humans) {
+    if (h.away || h.fixed == null) continue;
+    const p = m.players[h.fixed];
+    h.player = p && !p.off ? p.i : -1;
+    if (h.player >= 0) {
+      p.human = h.slot;
+      taken.add(p.i);
+    }
+  }
+  for (const h of m.humans) {
+    if (h.away) {
+      h.player = -1;
+      continue;
+    }
+    if (h.fixed != null) continue;
     let p = h.player >= 0 ? m.players[h.player] : null;
     if (!p || p.off || p.team !== h.team || taken.has(p.i)) {
       p = nearestToBall(m, h.team, taken);
@@ -794,6 +811,7 @@ function assignHumans(m) {
   }
 }
 export function switchHuman(m, h, toIndex) {
+  if (h.fixed != null || h.away) return;
   const taken = new Set(m.humans.filter((o) => o !== h).map((o) => o.player));
   let p = toIndex != null ? m.players[toIndex] : null;
   if (!p || taken.has(p.i) || p.team !== h.team) {
@@ -1366,8 +1384,8 @@ export function step(m, cmds = []) {
   }
   // en una reanudación de un equipo humano, el humano controla al ejecutor
   if (m.restart && m.restart.taker >= 0) {
-    const h = m.humans.find((hh) => hh.team === m.restart.team);
-    if (h && h.player !== m.restart.taker) {
+    const h = m.humans.find((hh) => hh.team === m.restart.team && hh.fixed == null && !hh.away);
+    if (h && h.player !== m.restart.taker && m.players[m.restart.taker].human < 0) {
       h.player = m.restart.taker;
       assignHumans(m);
     }
@@ -1375,7 +1393,9 @@ export function step(m, cmds = []) {
   aiTick(m, dt);
   for (let k = 0; k < m.humans.length; k++) {
     if (m.phase === 'goal' || m.phase === 'half' || m.phase === 'end') break;
-    humanTick(m, m.humans[k], cmds[k] || emptyCmd(), dt);
+    const h = m.humans[k];
+    if (h.away || h.player < 0) continue;
+    humanTick(m, h, cmds[k] || emptyCmd(), dt);
   }
   advanceActions(m, dt);
   movePlayers(m, dt);

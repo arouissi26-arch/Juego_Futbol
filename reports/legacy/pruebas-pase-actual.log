@@ -1,0 +1,1 @@
+RESULT {"groups":[{"scenario":0,"attempts":30,"targeted":30,"immediateSelected":30,"received":30,"other":0},{"scenario":1,"attempts":30,"targeted":30,"immediateSelected":30,"received":30,"other":0},{"scenario":2,"attempts":30,"targeted":30,"immediateSelected":30,"received":5,"other":25}],"total":65,"errors":[]}

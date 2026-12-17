@@ -1,0 +1,235 @@
+OK Porteros: reaccionan a tiros bajos y altos
+OK Porteros: contacto de manos y atrapada
+OK Portero: sale hacia un centro alcanzable
+OK Defensas: interceptan balón en movimiento
+OK Segada automática: preparación y recuperación limpia
+OK Segada: bloqueo de tiro
+OK Control difícil: puede rebotar en vez de quedar pegado
+OK Apoyos: varios compañeros se mueven sin dirigir al usuario
+OK Delantero: remata un balón aéreo de primeras
+OK Transición: reacción tras pérdida y contraataque
+OK Pared: se realiza el pase de devolución
+OK Postes y larguero: el balón rebota
+OK Sprint: consume energía sin velocidad ilimitada
+OK Regate: amago manual y protección
+OK Pase manual
+OK Centro manual asistido
+OK Disparo cargado manual con rosca
+OK Córner y saque de banda conservan el estado de reinicio
+OK Uno contra uno: no roba automáticamente desde lejos
+OK Uno contra uno: entrada cercana puede fallar
+OK Estabilidad: 20 segundos simulados sin valores inválidos
+[
+  {
+    "name": "Porteros: reaccionan a tiros bajos y altos",
+    "pass": true,
+    "detail": [
+      [
+        "guard",
+        "dive"
+      ],
+      [
+        "guard",
+        "dive"
+      ]
+    ]
+  },
+  {
+    "name": "Porteros: contacto de manos y atrapada",
+    "pass": true,
+    "detail": true
+  },
+  {
+    "name": "Portero: sale hacia un centro alcanzable",
+    "pass": true,
+    "detail": {
+      "before": "cross",
+      "after": "cross",
+      "x": 48.51015062173783,
+      "z": 0.30569742656354476
+    }
+  },
+  {
+    "name": "Defensas: interceptan balón en movimiento",
+    "pass": true,
+    "detail": 0
+  },
+  {
+    "name": "Segada automática: preparación y recuperación limpia",
+    "pass": true,
+    "detail": {
+      "start": {
+        "slide": 1.1333333333333333,
+        "cooldown": 2.783333333333333,
+        "x": 2.3975,
+        "z": 0
+      },
+      "end": {
+        "slide": 0,
+        "cooldown": 1.5333333333333377,
+        "x": -0.11583333333333293,
+        "z": 0
+      },
+      "owner": 1
+    }
+  },
+  {
+    "name": "Segada: bloqueo de tiro",
+    "pass": true,
+    "detail": "¡BLOQUEO!"
+  },
+  {
+    "name": "Control difícil: puede rebotar en vez de quedar pegado",
+    "pass": true,
+    "detail": {
+      "owner": null,
+      "velocity": [
+        -2.2909275649938787,
+        0,
+        -0.04037558859572079
+      ]
+    }
+  },
+  {
+    "name": "Apoyos: varios compañeros se mueven sin dirigir al usuario",
+    "pass": true,
+    "detail": 9
+  },
+  {
+    "name": "Delantero: remata un balón aéreo de primeras",
+    "pass": true,
+    "detail": "¡VOLEA!"
+  },
+  {
+    "name": "Transición: reacción tras pérdida y contraataque",
+    "pass": true,
+    "detail": {
+      "pressure": 3,
+      "phase": "transición rápida",
+      "runners": 2
+    }
+  },
+  {
+    "name": "Pared: se realiza el pase de devolución",
+    "pass": true,
+    "detail": 1
+  },
+  {
+    "name": "Postes y larguero: el balón rebota",
+    "pass": true,
+    "detail": [
+      [
+        -12.295544155080227,
+        -1.4158237321018061,
+        0
+      ],
+      [
+        -8.00631624810609,
+        -10.278136205580992,
+        0
+      ]
+    ]
+  },
+  {
+    "name": "Sprint: consume energía sin velocidad ilimitada",
+    "pass": true,
+    "detail": {
+      "x": -3.1906718279225665,
+      "z": 0,
+      "vx": 8.0013479674986,
+      "vz": 0,
+      "speed": 8.0013479674986,
+      "stamina": 0.8412347652326883,
+      "quality": 0.7100000000000001,
+      "pace": 0.99,
+      "controlTime": 0
+    }
+  },
+  {
+    "name": "Regate: amago manual y protección",
+    "pass": true,
+    "detail": {
+      "feint": 0.3261000000000008,
+      "feintCooldown": 1.2167000000000008,
+      "slide": 0,
+      "phase": "listo",
+      "controlled": 10,
+      "owner": 0
+    }
+  },
+  {
+    "name": "Pase manual",
+    "pass": true,
+    "detail": [
+      0.09378089218177497,
+      0.2,
+      -6.67214095956142
+    ]
+  },
+  {
+    "name": "Centro manual asistido",
+    "pass": true,
+    "detail": {
+      "team": 0,
+      "target": {
+        "x": 39.12727922061357,
+        "z": 3.127279220613578
+      },
+      "flight": 1.3698308579157297
+    }
+  },
+  {
+    "name": "Disparo cargado manual con rosca",
+    "pass": true,
+    "detail": {
+      "velocity": [
+        18.536295998685567,
+        1.0032347483624746,
+        -0.03279878490644779
+      ],
+      "spin": [
+        0,
+        34.68641325705093,
+        0
+      ]
+    }
+  },
+  {
+    "name": "Córner y saque de banda conservan el estado de reinicio",
+    "pass": true,
+    "detail": [
+      "CÓRNER",
+      "SAQUE DE BANDA"
+    ]
+  },
+  {
+    "name": "Uno contra uno: no roba automáticamente desde lejos",
+    "pass": true,
+    "detail": 1
+  },
+  {
+    "name": "Uno contra uno: entrada cercana puede fallar",
+    "pass": true,
+    "detail": {
+      "owner": 1,
+      "toast": "¡INTENTO FALLIDO!"
+    }
+  },
+  {
+    "name": "Estabilidad: 20 segundos simulados sin valores inválidos",
+    "pass": true,
+    "detail": {
+      "players": 22,
+      "ball": [
+        -28.255734315946924,
+        0.2,
+        29.95266774887375
+      ]
+    }
+  },
+  {
+    "name": "Errores JavaScript",
+    "pass": true,
+    "detail": []
+  }
+]

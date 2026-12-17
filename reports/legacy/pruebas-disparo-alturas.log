@@ -1,0 +1,6 @@
+OK altura proporcional b [{"seconds":0.5,"height":0.95,"lift":5.68},{"seconds":1,"height":1.69,"lift":6.16},{"seconds":1.5,"height":2.44,"lift":7.4},{"seconds":2,"height":3.19,"lift":8.71},{"seconds":2.5,"height":3.93,"lift":10.03}]
+OK altura proporcional c [{"seconds":0.5,"height":0.95,"lift":6.53},{"seconds":1,"height":1.69,"lift":6.46},{"seconds":1.5,"height":2.44,"lift":7.4},{"seconds":2,"height":3.19,"lift":8.52},{"seconds":2.5,"height":3.93,"lift":9.65}]
+OK altura proporcional v [{"seconds":0.5,"height":0.94,"lift":7.3},{"seconds":1,"height":1.69,"lift":6.97},{"seconds":1.5,"height":2.44,"lift":7.65},{"seconds":2,"height":3.19,"lift":8.58},{"seconds":2.5,"height":3.93,"lift":9.52}]
+OK altura proporcional cross [{"seconds":0.5,"height":0.95,"lift":7.69},{"seconds":1,"height":1.69,"lift":7.25},{"seconds":1.5,"height":2.44,"lift":7.83},{"seconds":2,"height":3.19,"lift":8.7},{"seconds":2.5,"height":3.93,"lift":9.57}]
+OK trayectoria física real hasta x=49 2.36 m
+OK pulsación real y temporizador visible 1,5 s

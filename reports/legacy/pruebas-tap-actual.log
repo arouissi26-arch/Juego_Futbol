@@ -1,0 +1,1 @@
+RESULT {"groups":[{"distance":10,"total":20,"received":20,"meanFrames":52,"other":0,"chosen":20,"speed":9.220052083333336,"vy":0},{"distance":18,"total":20,"received":20,"meanFrames":78,"other":0,"chosen":20,"speed":11.575520833333334,"vy":0},{"distance":26,"total":20,"received":20,"meanFrames":100,"other":0,"chosen":20,"speed":13.517903645833334,"vy":0}],"errors":[]}

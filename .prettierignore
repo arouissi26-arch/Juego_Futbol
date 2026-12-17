@@ -1,0 +1,6 @@
+node_modules
+dist
+reports
+public
+package-lock.json
+*.md

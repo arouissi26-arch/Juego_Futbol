@@ -1,0 +1,8 @@
+OK saque portero {"half":1,"team":0,"wait":92,"velocity":[13.458790105503521,0,-1.054025092680716],"ball":[-48.908327646970505,1.4325804453651219,1.3219873730517775],"owner":0,"maxDist":8.525947536499817,"touches":[{"team":1,"i":9},{"team":0,"i":0}]}
+OK saque portero {"half":1,"team":1,"wait":96,"velocity":[-15.203915358517422,0,-5.736153569338784],"ball":[11.784440328156268,0.2,-13.474814234466802],"owner":null,"maxDist":38.17292000000026,"touches":[]}
+OK saque portero {"half":-1,"team":0,"wait":90,"velocity":[-13.032682398989689,0,-3.5212482853477423],"ball":[41.38438081626379,0.2,0.8962121240507562],"owner":null,"maxDist":11.71811734642305,"touches":[{"team":0,"i":4},{"team":1,"i":9}]}
+OK saque portero {"half":-1,"team":1,"wait":96,"velocity":[6.593708637248343,0,8.906987315195481],"ball":[-35.344539048357085,0.2,16.4199758380315],"owner":null,"maxDist":20.429655833333413,"touches":[]}
+OK salida real por línea de gol 1 0
+OK salida real por línea de gol 1 1
+OK salida real por línea de gol -1 0
+OK salida real por línea de gol -1 1

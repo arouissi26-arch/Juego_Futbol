@@ -1,0 +1,21 @@
+OK saque de centro raso 1 x 0.1
+OK saque de centro raso 1 x 1.5
+OK saque de centro raso 1 x 2.8
+OK saque de centro raso 1 v 0.1
+OK saque de centro raso 1 v 1.5
+OK saque de centro raso 1 v 2.8
+OK saque de centro raso -1 x 0.1
+OK saque de centro raso -1 x 1.5
+OK saque de centro raso -1 x 2.8
+OK saque de centro raso -1 v 0.1
+OK saque de centro raso -1 v 1.5
+OK saque de centro raso -1 v 2.8
+OK saque IA raso 1
+OK saque IA raso -1
+OK pase raso: más carga, más velocidad y recorrido [ 10.132259114583333, 12.499609374999999, 15.340429687499999 ] [ 17.429647560763893, 26.443695270833377, 39.74033516562511 ] y cambio inmediato
+OK receptor controlable inmediatamente con flechas {
+  selected: 8,
+  before: 0.0021437323142813602,
+  after: -1.7048586566373356
+}
+OK cambio por proximidad { first: 5, second: 8 }

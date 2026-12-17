@@ -1,0 +1,28 @@
+OK cambio automático al compañero cercano 5
+OK giro rápido con inversión de dirección 6.481200000000001 {
+  player: {
+    team: 0,
+    i: 10,
+    x: 4.81262222222222,
+    z: 0,
+    v: 7.128,
+    slide: 0,
+    action: 0
+  },
+  state: 0,
+  selected: { team: 0, i: 10 }
+}
+OK doble espacio activa regate sin lanzar pase
+OK un espacio rápido sigue siendo pase
+OK tiro cargado se eleva [ 29.99855116561652, 7.2, -0.2948354861404562 ]
+OK pase x guiado y recepción real {
+  launch: [ 8.941864787712415, 0.2, 0.9660373129034945 ],
+  received: true,
+  frame: 142
+}
+OK pase v guiado y recepción real {
+  launch: [ 12.942108008561362, 7.2730712890625, 1.398204909235261 ],
+  received: true,
+  frame: 99
+}
+OK control de balón que pasa cerca { owner: 0, selected: { team: 0, i: 5 } }

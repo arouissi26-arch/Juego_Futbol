@@ -1,0 +1,12 @@
+OK pase de lado a lado manteniendo X {
+  velocity: [ -0.22005452627246466, 0, 28.664194397542694 ],
+  intent: { team: 0, receiver: 8 },
+  chosen: 8,
+  received: true,
+  frame: 103
+}
+OK toque sin dirección apunta a compañero cercano { intent: { team: 0, receiver: 8 }, selected: { team: 0, i: 8 } }
+OK toque real de X pasa sin mantener {
+  velocity: [ 8.612792097701561, 0, 0.3196405208471738 ],
+  selected: { team: 0, i: 8 }
+}

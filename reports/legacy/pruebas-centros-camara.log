@@ -1,0 +1,13 @@
+CORNER {"width":1280,"height":720,"x":-52,"z":-33,"ball":true,"taker":true,"area":8,"total":8,"playersVisible":7,"playersInArea":7,"fov":52.66478145645413,"pose":[-24.374999999999968,22,-40]}
+CORNER {"width":1280,"height":720,"x":-52,"z":33,"ball":true,"taker":true,"area":8,"total":8,"playersVisible":7,"playersInArea":7,"fov":52.66479533771875,"pose":[-24.374999999999968,22,39.999999999999936]}
+CORNER {"width":1280,"height":720,"x":52,"z":-33,"ball":true,"taker":true,"area":8,"total":8,"playersVisible":8,"playersInArea":8,"fov":52.664771495056826,"pose":[24.374999999443627,22,-39.99999999062931]}
+CORNER {"width":1280,"height":720,"x":52,"z":33,"ball":true,"taker":true,"area":8,"total":8,"playersVisible":8,"playersInArea":8,"fov":52.6647738281565,"pose":[24.37499999954517,22,39.999999989533066]}
+CORNER {"width":1024,"height":768,"x":-52,"z":-33,"ball":true,"taker":true,"area":8,"total":8,"playersVisible":7,"playersInArea":7,"fov":52.66479232088579,"pose":[-24.374999999999968,22,-39.999999999999936]}
+CORNER {"width":1024,"height":768,"x":-52,"z":33,"ball":true,"taker":true,"area":8,"total":8,"playersVisible":7,"playersInArea":7,"fov":52.66479533771875,"pose":[-24.374999999999968,22,39.999999999999936]}
+CORNER {"width":1024,"height":768,"x":52,"z":-33,"ball":true,"taker":true,"area":8,"total":8,"playersVisible":8,"playersInArea":8,"fov":52.664771495056826,"pose":[24.374999999443627,22,-39.99999999062931]}
+CORNER {"width":1024,"height":768,"x":52,"z":33,"ball":true,"taker":true,"area":8,"total":8,"playersVisible":8,"playersInArea":8,"fov":47.63918406031013,"pose":[24.374999999670653,22,-39.999999999999936]}
+CORNER {"width":390,"height":844,"x":-52,"z":-33,"ball":true,"taker":true,"area":8,"total":8,"playersVisible":7,"playersInArea":7,"fov":86.93484814419307,"pose":[-58.499999999999936,22,-39.999999999999936]}
+CORNER {"width":390,"height":844,"x":-52,"z":33,"ball":true,"taker":true,"area":8,"total":8,"playersVisible":7,"playersInArea":7,"fov":86.93484956412378,"pose":[-58.499999999999936,22,39.999999999999936]}
+CORNER {"width":390,"height":844,"x":52,"z":-33,"ball":true,"taker":true,"area":8,"total":8,"playersVisible":8,"playersInArea":8,"fov":86.93472829202996,"pose":[58.499999986055876,22,-39.99999998395676]}
+CORNER {"width":390,"height":844,"x":52,"z":33,"ball":true,"taker":true,"area":8,"total":8,"playersVisible":8,"playersInArea":8,"fov":86.93486439086432,"pose":[58.49999998862268,22,39.99999998562796]}
+TOTAL {"tested":12,"ball":12,"taker":12,"areaFull":12}

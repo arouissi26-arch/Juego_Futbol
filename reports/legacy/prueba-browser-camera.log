@@ -1,0 +1,10 @@
+OK panel F1 abre y cierra
+OK inicio 1280×720: 9 jugadores, mínimo 40.6 px
+OK límites, horizonte, ángulo y balón en 7 posiciones
+MUESTRAS EXTREMAS [{"x":0,"z":0,"visible":9,"minPx":21,"altura":22},{"x":52,"z":34,"visible":12,"minPx":26,"altura":14},{"x":-52,"z":-34,"visible":5,"minPx":22,"altura":22},{"x":0,"z":34,"visible":10,"minPx":24,"altura":14},{"x":0,"z":-34,"visible":1,"minPx":24,"altura":22},{"x":52,"z":-34,"visible":5,"minPx":22,"altura":22},{"x":-52,"z":34,"visible":11,"minPx":26,"altura":14}]
+OK plano SAQUE DE BANDA altura 14.0 m visibles 14
+OK plano CÓRNER altura 22.0 m visibles 13
+OK plano SAQUE DE PUERTA altura 19.0 m visibles 9
+OK plano PENALTI altura 16.0 m visibles 6
+OK plano TIRO LIBRE INDIRECTO altura 18.0 m visibles 10
+OK sin errores JavaScript

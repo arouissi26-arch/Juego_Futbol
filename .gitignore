@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.log
+standalone-entry.js
+standalone-bundle.tmp
+reports/screens/tmp/
+.vite/

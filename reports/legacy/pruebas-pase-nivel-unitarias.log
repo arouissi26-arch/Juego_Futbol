@@ -1,0 +1,640 @@
+TAP version 13
+# Subtest: goalkeeper prediction follows observed spin and curved trajectory
+ok 1 - goalkeeper prediction follows observed spin and curved trajectory
+  ---
+  duration_ms: 3.349853
+  ...
+# Subtest: a ground shot that stops before goal is not predicted as a threat
+ok 2 - a ground shot that stops before goal is not predicted as a threat
+  ---
+  duration_ms: 0.277457
+  ...
+# Subtest: cross decisions are based on reachable future position and legal area
+ok 3 - cross decisions are based on reachable future position and legal area
+  ---
+  duration_ms: 0.579377
+  ...
+# Subtest: keeper distributes to an open outlet instead of the nearest pressured teammate
+ok 4 - keeper distributes to an open outlet instead of the nearest pressured teammate
+  ---
+  duration_ms: 0.334359
+  ...
+# Subtest: finisher chooses a target away from the current goalkeeper position
+ok 5 - finisher chooses a target away from the current goalkeeper position
+  ---
+  duration_ms: 0.462292
+  ...
+# Subtest: team state reacts after 0.4 seconds and enters transition
+ok 6 - team state reacts after 0.4 seconds and enters transition
+  ---
+  duration_ms: 1.27294
+  ...
+# Subtest: at most two pressers, tactical block and other targets are bounded
+ok 7 - at most two pressers, tactical block and other targets are bounded
+  ---
+  duration_ms: 1.854699
+  ...
+# Subtest: attacking team creates two forward runs and preserves user control
+ok 8 - attacking team creates two forward runs and preserves user control
+  ---
+  duration_ms: 0.358476
+  ...
+# Subtest: soft repulsion activates inside 6m without teleporting
+ok 9 - soft repulsion activates inside 6m without teleporting
+  ---
+  duration_ms: 0.747645
+  ...
+# Subtest: defensive block goals span at most 30 m apart excluding the two pressers
+ok 10 - defensive block goals span at most 30 m apart excluding the two pressers
+  ---
+  duration_ms: 2.084168
+  ...
+# Subtest: intended receiver is assigned to intercept without adding a third chaser
+ok 11 - intended receiver is assigned to intercept without adding a third chaser
+  ---
+  duration_ms: 0.549984
+  ...
+# Subtest: stationary stance does not cycle and running gait follows travelled distance
+ok 12 - stationary stance does not cycle and running gait follows travelled distance
+  ---
+  duration_ms: 1.875117
+  ...
+# Subtest: turns and braking alter upper body lean within bounds
+ok 13 - turns and braking alter upper body lean within bounds
+  ---
+  duration_ms: 0.244822
+  ...
+# Subtest: visual jumping arc rises and returns to ground without changing collision position
+ok 14 - visual jumping arc rises and returns to ground without changing collision position
+  ---
+  duration_ms: 0.158093
+  ...
+# Subtest: spatial runs use stable match-specific variation, stay onside and within field
+ok 15 - spatial runs use stable match-specific variation, stay onside and within field
+  ---
+  duration_ms: 4.092866
+  ...
+# Subtest: fast ball strikes a post in the middle of a time step
+ok 16 - fast ball strikes a post in the middle of a time step
+  ---
+  duration_ms: 1.627343
+  ...
+# Subtest: a near miss does not become a spurious post hit
+ok 17 - a near miss does not become a spurious post hit
+  ---
+  duration_ms: 0.193497
+  ...
+# Subtest: glancing collision reverses only the normal component and changes spin
+ok 18 - glancing collision reverses only the normal component and changes spin
+  ---
+  duration_ms: 0.354391
+  ...
+# Subtest: ball moving away from the surface does not bounce backwards
+ok 19 - ball moving away from the surface does not bounce backwards
+  ---
+  duration_ms: 1.516729
+  ...
+# Subtest: ground bounce transfers tangential motion to spin and is dissipative
+ok 20 - ground bounce transfers tangential motion to spin and is dissipative
+  ---
+  duration_ms: 0.269006
+  ...
+# Subtest: quality and stamina influence error but no player has perfect passing
+ok 21 - quality and stamina influence error but no player has perfect passing
+  ---
+  duration_ms: 0.160932
+  ...
+# Subtest: close AI choices can be occasionally less optimal, with quality affecting frequency
+ok 22 - close AI choices can be occasionally less optimal, with quality affecting frequency
+  ---
+  duration_ms: 14.038068
+  ...
+# Subtest: rolling slows without changing direction or reversing
+ok 23 - rolling slows without changing direction or reversing
+  ---
+  duration_ms: 1.304992
+  ...
+# Subtest: fast ball cannot pass through a player between samples
+ok 24 - fast ball cannot pass through a player between samples
+  ---
+  duration_ms: 0.222701
+  ...
+# Subtest: high ball passes over player
+ok 25 - high ball passes over player
+  ---
+  duration_ms: 0.135393
+  ...
+# Subtest: mass and contact parameters are plausible, and a weak impact settles
+ok 26 - mass and contact parameters are plausible, and a weak impact settles
+  ---
+  duration_ms: 0.186534
+  ...
+# Subtest: a rolling ball decelerates and never changes travel direction on grass
+ok 27 - a rolling ball decelerates and never changes travel direction on grass
+  ---
+  duration_ms: 3.155471
+  ...
+# Subtest: ground friction converts slipping motion into rotation
+ok 28 - ground friction converts slipping motion into rotation
+  ---
+  duration_ms: 0.158865
+  ...
+# Subtest: air drag dissipates speed and opposite spins bend oppositely
+ok 29 - air drag dissipates speed and opposite spins bend oppositely
+  ---
+  duration_ms: 0.166833
+  ...
+# Subtest: grass braking limits the rolling distance of a 10 m/s pass
+ok 30 - grass braking limits the rolling distance of a 10 m/s pass
+  ---
+  duration_ms: 0.721043
+  ...
+# Subtest: action centre = ball 70%, six nearest 30%, plus four metres in attack direction
+ok 31 - action centre = ball 70%, six nearest 30%, plus four metres in attack direction
+  ---
+  duration_ms: 1.454523
+  ...
+# Subtest: regular camera is horizontal, bounded and at 35–40 degrees on pitch extremes
+ok 32 - regular camera is horizontal, bounded and at 35–40 degrees on pitch extremes
+  ---
+  duration_ms: 2.143265
+  ...
+# Subtest: set pieces have defined height, distance and angle
+ok 33 - set pieces have defined height, distance and angle
+  ---
+  duration_ms: 0.193642
+  ...
+# Subtest: set-piece transitions last .6 seconds in both directions
+ok 34 - set-piece transitions last .6 seconds in both directions
+  ---
+  duration_ms: 0.851465
+  ...
+# Subtest: exponential smoothing is frame-rate independent
+ok 35 - exponential smoothing is frame-rate independent
+  ---
+  duration_ms: 0.195645
+  ...
+# Subtest: zoom opens when eight players are spread out
+ok 36 - zoom opens when eight players are spread out
+  ---
+  duration_ms: 0.326958
+  ...
+# Subtest: broadphase includes high-speed segment crossings and boundary
+ok 37 - broadphase includes high-speed segment crossings and boundary
+  ---
+  duration_ms: 1.32254
+  ...
+# Subtest: broadphase rejects separated segments on either axis
+ok 38 - broadphase rejects separated segments on either axis
+  ---
+  duration_ms: 0.1687
+  ...
+# Subtest: broadphase is conservative for sampled intersections
+ok 39 - broadphase is conservative for sampled intersections
+  ---
+  duration_ms: 9.883898
+  ...
+# Subtest: a pressured short pass schedules a forward supporting run and a legal return
+ok 40 - a pressured short pass schedules a forward supporting run and a legal return
+  ---
+  duration_ms: 1.7399
+  ...
+# Subtest: wall is not triggered by an unpressured player or long pass
+ok 41 - wall is not triggered by an unpressured player or long pass
+  ---
+  duration_ms: 0.209087
+  ...
+# Subtest: finishing distinguishes ground volley and header and avoids better teammate
+ok 42 - finishing distinguishes ground volley and header and avoids better teammate
+  ---
+  duration_ms: 1.2724
+  ...
+# Subtest: keeper punches high difficult hands, while pressure and balance lower catch chance
+ok 43 - keeper punches high difficult hands, while pressure and balance lower catch chance
+  ---
+  duration_ms: 0.265107
+  ...
+# Subtest: long shot charge lifts ball more, tap stays low
+ok 44 - long shot charge lifts ball more, tap stays low
+  ---
+  duration_ms: 1.557493
+  ...
+# Subtest: reception is easier without guaranteeing fast awkward controls
+ok 45 - reception is easier without guaranteeing fast awkward controls
+  ---
+  duration_ms: 0.249149
+  ...
+# Subtest: stronger assistance still follows forward aim
+ok 46 - stronger assistance still follows forward aim
+  ---
+  duration_ms: 0.265511
+  ...
+# Subtest: corner tactics put six attackers in the box and retain cover
+ok 47 - corner tactics put six attackers in the box and retain cover
+  ---
+  duration_ms: 1.423929
+  ...
+# Subtest: airborne crosses arrive at plausible height across distances and charge levels
+ok 48 - airborne crosses arrive at plausible height across distances and charge levels
+  ---
+  duration_ms: 13.091056
+  ...
+# Subtest: charge changes speed while loft follows physical estimate
+ok 49 - charge changes speed while loft follows physical estimate
+  ---
+  duration_ms: 0.787013
+  ...
+# Subtest: defender targets a bounded goal-side meeting point
+ok 50 - defender targets a bounded goal-side meeting point
+  ---
+  duration_ms: 0.239055
+  ...
+# Subtest: chooses a plausible available attacker and predicts movement
+ok 51 - chooses a plausible available attacker and predicts movement
+  ---
+  duration_ms: 4.924672
+  ...
+# Subtest: aim assistance never targets behind the selected aim
+ok 52 - aim assistance never targets behind the selected aim
+  ---
+  duration_ms: 0.209944
+  ...
+# Subtest: short clear byline cutback and obstructed distant cross have different trajectories
+ok 53 - short clear byline cutback and obstructed distant cross have different trajectories
+  ---
+  duration_ms: 5.554284
+  ...
+# Subtest: late cross interception follows observed flight within pitch
+ok 54 - late cross interception follows observed flight within pitch
+  ---
+  duration_ms: 0.333521
+  ...
+# Subtest: shot charging affects power and lift but degrades precision
+ok 55 - shot charging affects power and lift but degrades precision
+  ---
+  duration_ms: 0.267089
+  ...
+# Subtest: wing play can choose an evaluated cross through the actual tactical decision system
+ok 56 - wing play can choose an evaluated cross through the actual tactical decision system
+  ---
+  duration_ms: 11.390174
+  ...
+# Subtest: anticipation uses observed speed and quality with bounded pitch targets
+ok 57 - anticipation uses observed speed and quality with bounded pitch targets
+  ---
+  duration_ms: 1.39596
+  ...
+# Subtest: slide decision requires contact range, movement, energy and cooldown
+ok 58 - slide decision requires contact range, movement, energy and cooldown
+  ---
+  duration_ms: 0.239795
+  ...
+# Subtest: defensive quality increases but does not guarantee tackle success
+ok 59 - defensive quality increases but does not guarantee tackle success
+  ---
+  duration_ms: 0.157283
+  ...
+# Subtest: a pressing defender receives coverage and danger near goal receives a shot block
+ok 60 - a pressing defender receives coverage and danger near goal receives a shot block
+  ---
+  duration_ms: 1.895522
+  ...
+# Subtest: guide moves differ by phase and are limited in duration
+ok 61 - guide moves differ by phase and are limited in duration
+  ---
+  duration_ms: 1.626449
+  ...
+# Subtest: keepers use simple safer moves and direction is normalised
+ok 62 - keepers use simple safer moves and direction is normalised
+  ---
+  duration_ms: 0.219192
+  ...
+# Subtest: slide has preparation, glide and recovery phases, not an instant tackle
+ok 63 - slide has preparation, glide and recovery phases, not an instant tackle
+  ---
+  duration_ms: 1.271529
+  ...
+# Subtest: friction slows glide and then recovery prevents acceleration
+ok 64 - friction slows glide and then recovery prevents acceleration
+  ---
+  duration_ms: 0.18817
+  ...
+# Subtest: ball contact can become clean recovery or a deflection, not guaranteed possession
+ok 65 - ball contact can become clean recovery or a deflection, not guaranteed possession
+  ---
+  duration_ms: 0.200705
+  ...
+# Subtest: dangerous contact from behind can be a foul without requiring ball contact
+ok 66 - dangerous contact from behind can be a foul without requiring ball contact
+  ---
+  duration_ms: 0.184159
+  ...
+# Subtest: shield and feint reduce but never eliminate chance of theft
+ok 67 - shield and feint reduce but never eliminate chance of theft
+  ---
+  duration_ms: 0.225963
+  ...
+# Subtest: 105 x 68 field, centre line and centre spot share the centre
+ok 68 - 105 x 68 field, centre line and centre spot share the centre
+  ---
+  duration_ms: 1.949292
+  ...
+# Subtest: identical mirrored penalty and goal areas, correct penalty spots
+ok 69 - identical mirrored penalty and goal areas, correct penalty spots
+  ---
+  duration_ms: 0.261664
+  ...
+# Subtest: four 1 m corner arcs face infield, grass avoids the paint
+ok 70 - four 1 m corner arcs face infield, grass avoids the paint
+  ---
+  duration_ms: 0.63882
+  ...
+# Subtest: prediction reacts only to shots travelling towards the keeper plane
+ok 71 - prediction reacts only to shots travelling towards the keeper plane
+  ---
+  duration_ms: 2.111064
+  ...
+# Subtest: intercept solver detects fast crossings and misses outside reach
+ok 72 - intercept solver detects fast crossings and misses outside reach
+  ---
+  duration_ms: 0.227569
+  ...
+# Subtest: hard balls are less likely to be caught and skills matter without guarantees
+ok 73 - hard balls are less likely to be caught and skills matter without guarantees
+  ---
+  duration_ms: 0.258426
+  ...
+# Subtest: 1.5 seconds aims at crossbar height, more time aims progressively higher
+ok 74 - 1.5 seconds aims at crossbar height, more time aims progressively higher
+  ---
+  duration_ms: 21.303403
+  ...
+# Subtest: very short touch is low and excessive height is bounded
+ok 75 - very short touch is low and excessive height is bounded
+  ---
+  duration_ms: 1.168301
+  ...
+# Subtest: kickoff layout respects both halves and circle: team 0, half 1
+ok 76 - kickoff layout respects both halves and circle: team 0, half 1
+  ---
+  duration_ms: 1.532032
+  ...
+# Subtest: kickoff layout respects both halves and circle: team 1, half 1
+ok 77 - kickoff layout respects both halves and circle: team 1, half 1
+  ---
+  duration_ms: 0.296519
+  ...
+# Subtest: kickoff layout respects both halves and circle: team 0, half -1
+ok 78 - kickoff layout respects both halves and circle: team 0, half -1
+  ---
+  duration_ms: 0.199693
+  ...
+# Subtest: kickoff layout respects both halves and circle: team 1, half -1
+ok 79 - kickoff layout respects both halves and circle: team 1, half -1
+  ---
+  duration_ms: 0.21079
+  ...
+# Subtest: footballers have stable varied styles and bounded traits
+ok 80 - footballers have stable varied styles and bounded traits
+  ---
+  duration_ms: 2.704327
+  ...
+# Subtest: observer records possession, completed passes, shots and identified threat from actual events
+ok 81 - observer records possession, completed passes, shots and identified threat from actual events
+  ---
+  duration_ms: 1.136172
+  ...
+# Subtest: pass success estimate has minimum samples and changes preference only within limits
+ok 82 - pass success estimate has minimum samples and changes preference only within limits
+  ---
+  duration_ms: 0.587375
+  ...
+# Subtest: observer flags a defender passed after a genuine close encounter
+ok 83 - observer flags a defender passed after a genuine close encounter
+  ---
+  duration_ms: 0.318291
+  ...
+# Subtest: passing and shooting personalities influence the decision utilities, not guarantees
+ok 84 - passing and shooting personalities influence the decision utilities, not guarantees
+  ---
+  duration_ms: 2.891149
+  ...
+# Subtest: sprint drains stamina while rest recovers within limits
+ok 85 - sprint drains stamina while rest recovers within limits
+  ---
+  duration_ms: 1.30486
+  ...
+# Subtest: acceleration, braking and turning are bounded
+ok 86 - acceleration, braking and turning are bounded
+  ---
+  duration_ms: 0.271836
+  ...
+# Subtest: a stationary carrier is never a guaranteed automatic steal
+ok 87 - a stationary carrier is never a guaranteed automatic steal
+  ---
+  duration_ms: 0.269253
+  ...
+# Subtest: ground pass speed increases with distance and has playable arrival speed
+ok 88 - ground pass speed increases with distance and has playable arrival speed
+  ---
+  duration_ms: 9.974507
+  ...
+# Subtest: interception anticipates moving ball, stops at field boundary, and handles stationary ball
+ok 89 - interception anticipates moving ball, stops at field boundary, and handles stationary ball
+  ---
+  duration_ms: 0.811727
+  ...
+# Subtest: the pass follows aim even when no teammate is available
+ok 90 - the pass follows aim even when no teammate is available
+  ---
+  duration_ms: 1.535455
+  ...
+# Subtest: does not choose teammates behind the player
+ok 91 - does not choose teammates behind the player
+  ---
+  duration_ms: 0.166758
+  ...
+# Subtest: only mildly assists teammates in the aimed direction
+ok 92 - only mildly assists teammates in the aimed direction
+  ---
+  duration_ms: 0.288206
+  ...
+# Subtest: offside requires opponent half, ball and second last defender
+ok 93 - offside requires opponent half, ball and second last defender
+  ---
+  duration_ms: 1.425582
+  ...
+# Subtest: offside works in the other direction
+ok 94 - offside works in the other direction
+  ---
+  duration_ms: 0.179435
+  ...
+# Subtest: goal line decisions follow last touch and sides
+ok 95 - goal line decisions follow last touch and sides
+  ---
+  duration_ms: 0.739736
+  ...
+# Subtest: direct restart goal constraints
+ok 96 - direct restart goal constraints
+  ---
+  duration_ms: 0.199592
+  ...
+# Subtest: corner spot is inside the nearest corner quadrant
+ok 97 - corner spot is inside the nearest corner quadrant
+  ---
+  duration_ms: 0.30753
+  ...
+# Subtest: manual shots are stronger at tap, half and full charge
+ok 98 - manual shots are stronger at tap, half and full charge
+  ---
+  duration_ms: 1.537463
+  ...
+# Subtest: height calibration at 1.5 seconds survives the speed change
+ok 99 - height calibration at 1.5 seconds survives the speed change
+  ---
+  duration_ms: 4.387514
+  ...
+# Subtest: a longer hold produces a stronger kick and caps at the maximum
+ok 100 - a longer hold produces a stronger kick and caps at the maximum
+  ---
+  duration_ms: 1.489237
+  ...
+# Subtest: overholding may reduce precision and quality moderates the penalty
+ok 101 - overholding may reduce precision and quality moderates the penalty
+  ---
+  duration_ms: 0.240285
+  ...
+# Subtest: high speed turns gradually, slows down, and eventually reverses
+ok 102 - high speed turns gradually, slows down, and eventually reverses
+  ---
+  duration_ms: 2.118763
+  ...
+# Subtest: sprinting consumes stamina with actual effort; rest recovers it
+ok 103 - sprinting consumes stamina with actual effort; rest recovers it
+  ---
+  duration_ms: 1.398067
+  ...
+# Subtest: individual pace varies within bounded limits and sprint ball exposure rises
+ok 104 - individual pace varies within bounded limits and sprint ball exposure rises
+  ---
+  duration_ms: 0.272361
+  ...
+# Subtest: hard ball and pressure and player speed lower the chance to control
+ok 105 - hard ball and pressure and player speed lower the chance to control
+  ---
+  duration_ms: 0.237662
+  ...
+# Subtest: each team sends one automatic player to a loose ball even when last touch was theirs
+ok 106 - each team sends one automatic player to a loose ball even when last touch was theirs
+  ---
+  duration_ms: 0.97495
+  ...
+# Subtest: FSM enters transition when possession is regained and expires to build
+ok 107 - FSM enters transition when possession is regained and expires to build
+  ---
+  duration_ms: 2.842483
+  ...
+# Subtest: after a loss in rival half three players press for five seconds
+ok 108 - after a loss in rival half three players press for five seconds
+  ---
+  duration_ms: 0.650054
+  ...
+# Subtest: a pass in flight is not treated as loss of possession
+ok 109 - a pass in flight is not treated as loss of possession
+  ---
+  duration_ms: 0.32456
+  ...
+# Subtest: restart has a dedicated phase and does not perform open-play actions
+ok 110 - restart has a dedicated phase and does not perform open-play actions
+  ---
+  duration_ms: 0.583184
+  ...
+# Subtest: density, centre-back gap and passing lanes use distances in metres
+ok 111 - density, centre-back gap and passing lanes use distances in metres
+  ---
+  duration_ms: 0.308636
+  ...
+# Subtest: wing activation and support trajectories remain inside pitch
+ok 112 - wing activation and support trajectories remain inside pitch
+  ---
+  duration_ms: 0.481058
+  ...
+# Subtest: lead pass follows movement and stays within pitch
+ok 113 - lead pass follows movement and stays within pitch
+  ---
+  duration_ms: 0.19085
+  ...
+# Subtest: clear shooting position chooses shot instead of endlessly passing
+ok 114 - clear shooting position chooses shot instead of endlessly passing
+  ---
+  duration_ms: 2.250288
+  ...
+# Subtest: decision log compares options and is bounded and resettable
+ok 115 - decision log compares options and is bounded and resettable
+  ---
+  duration_ms: 14.499875
+  ...
+# Subtest: match context adjusts defensive block without ignoring fatigue
+ok 116 - match context adjusts defensive block without ignoring fatigue
+  ---
+  duration_ms: 0.335104
+  ...
+# Subtest: advanced goalkeeper can trigger a chip in a clear shooting position
+ok 117 - advanced goalkeeper can trigger a chip in a clear shooting position
+  ---
+  duration_ms: 0.456973
+  ...
+# Subtest: tap produces a reachable pass without charging, holding adds reach
+ok 118 - tap produces a reachable pass without charging, holding adds reach
+  ---
+  duration_ms: 14.22463
+  ...
+# Subtest: no target does not force possession or create invalid speed
+ok 119 - no target does not force possession or create invalid speed
+  ---
+  duration_ms: 0.608652
+  ...
+# Subtest: possession assigns two supports, runs and cover without taking over manual player
+ok 120 - possession assigns two supports, runs and cover without taking over manual player
+  ---
+  duration_ms: 4.121314
+  ...
+# Subtest: defense has a bounded number of pressers and covers passing lanes
+ok 121 - defense has a bounded number of pressers and covers passing lanes
+  ---
+  duration_ms: 0.585016
+  ...
+# Subtest: counterpress selects at most three while everyone stays inside pitch
+ok 122 - counterpress selects at most three while everyone stays inside pitch
+  ---
+  duration_ms: 0.622931
+  ...
+# Subtest: open dribble steers away from a blocker straight ahead
+ok 123 - open dribble steers away from a blocker straight ahead
+  ---
+  duration_ms: 0.325966
+  ...
+# Subtest: support and runs avoid obvious offside positions on both attack directions
+ok 124 - support and runs avoid obvious offside positions on both attack directions
+  ---
+  duration_ms: 2.153288
+  ...
+# Subtest: wide attack assigns runs toward both posts and rebound
+ok 125 - wide attack assigns runs toward both posts and rebound
+  ---
+  duration_ms: 0.598215
+  ...
+# Subtest: high and low blocks change depth and number of pressers
+ok 126 - high and low blocks change depth and number of pressers
+  ---
+  duration_ms: 0.467573
+  ...
+1..126
+# tests 126
+# suites 0
+# pass 126
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1985.750506

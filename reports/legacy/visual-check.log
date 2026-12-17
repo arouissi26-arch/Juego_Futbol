@@ -1,0 +1,71 @@
+ERRORS [] camera {
+  position: [ 3.3058720744858823, 17.225574862428324, 20.614872479314613 ],
+  look: [ 3.3058720744858823, 0, -0.2817476262298739 ],
+  ball: [ -0.17387630682040706, -0.002056854249218777, 0.9654057244259144 ],
+  player: [ -0.26215505362268177, -0.027406262281120572, 0.9630126701669546 ]
+} game {
+  score: [ 0, 0 ],
+  restart: {
+    type: 'SAQUE INICIAL',
+    team: 0,
+    time: 0.01,
+    taker: 10,
+    elapsed: 1.049899999999998,
+    x: 0,
+    z: 0,
+    kicker: [ -1.3790988996235531, 1.4213697899097633 ],
+    attackers: [
+      [Object], [Object],
+      [Object], [Object],
+      [Object], [Object],
+      [Object], [Object],
+      [Object]
+    ],
+    keeper: [ [Object] ],
+    arms: [ 0, 0 ],
+    opponents: [
+      [Object], [Object],
+      [Object], [Object],
+      [Object], [Object],
+      [Object], [Object],
+      [Object], [Object],
+      [Object]
+    ]
+  },
+  owner: 0,
+  ball: [ 0, 0.2, 0 ],
+  velocity: [ 0, 0, 0 ],
+  spin: [ 0, 0, 0 ],
+  stamina: [
+    1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1,
+    1
+  ],
+  rival: [
+    { i: 1, x: 32, z: 25, v: 0 },
+    { i: 2, x: 34, z: 8, v: 0 },
+    { i: 3, x: 34, z: -8, v: 0 },
+    { i: 4, x: 32, z: -25, v: 0 },
+    { i: 5, x: 17, z: 15, v: 0 },
+    { i: 6, x: 19, z: 0, v: 0 },
+    { i: 7, x: 17, z: -15, v: 0 },
+    { i: 8, x: 3, z: 22, v: 0 },
+    {
+      i: 9,
+      x: 10.666175366071437,
+      z: -0.07381065620545962,
+      v: 4.643429089440135
+    },
+    { i: 10, x: 3, z: -22, v: 0 }
+  ],
+  goalkeepers: [
+    { team: 0, number: 1, bodyParts: 1 },
+    { team: 1, number: 1, bodyParts: 1 }
+  ],
+  referee: true,
+  steals: [ 0, 0 ],
+  renderCalls: 86,
+  triangles: 300605,
+  audience: 2143
+}

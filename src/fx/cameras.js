@@ -12,6 +12,18 @@ export const CAMERA_VIEWS = [
 ];
 
 const v3 = () => new THREE.Vector3();
+// muelle críticamente amortiguado por eje: x'' = ω²(objetivo − x) − 2ω x' (subpasos si dt es grande)
+function spring(x, v, target, w, dt) {
+  const n = Math.max(1, Math.ceil(dt / (1 / 120)));
+  const h = dt / n;
+  for (let i = 0; i < n; i++) {
+    for (const a of ['x', 'y', 'z']) {
+      const acc = w * w * (target[a] - x[a]) - 2 * w * v[a];
+      v[a] += acc * h;
+      x[a] += v[a] * h;
+    }
+  }
+}
 
 export class CameraRig {
   constructor(camera, mode) {
@@ -27,6 +39,8 @@ export class CameraRig {
     this.zoom = 1;
     this._t = v3();
     this._l = v3();
+    this.vel = v3(); // velocidad del muelle de posición
+    this.lvel = v3(); // y del punto de mira
   }
   setView(id) {
     this.view = id;
@@ -50,6 +64,14 @@ export class CameraRig {
     // en vistas casi verticales, la «arriba» es la dirección de la pantalla
     return { rx: r.x, rz: r.z, ux: f.x, uz: f.z };
   }
+  // FOV vertical mínimo para que el jugador humano y el balón entren con margen (desde una cámara lateral)
+  fitFov(base, player, focus, look, dist, aspect, margin) {
+    if (!player) return base;
+    const half = Math.max(Math.abs(player.x - look.x), Math.abs(focus.x - look.x)) + margin;
+    const d = Math.max(8, dist - Math.min(player.z ?? 0, focus.z ?? 0) * 0.5);
+    const need = THREE.MathUtils.radToDeg(2 * Math.atan(half / d / aspect));
+    return THREE.MathUtils.clamp(Math.max(base, need), base, base * 1.6);
+  }
   // focus: { x, y, z } (balón), player: jugador humano { x, z, yaw }, attackDir: ±1 del equipo humano
   update(dt, focus, player, attackDir = 1, aspect = 16 / 9) {
     const md = this.mode;
@@ -66,19 +88,29 @@ export class CameraRig {
       // pórtico de la grada principal (encima de la última fila)
       const dist = big ? W / 2 + 24 : W / 2 + 16;
       const h = big ? 21 : 11;
-      const fx = THREE.MathUtils.clamp(focus.x * 0.9, -L / 2 + 8, L / 2 - 8);
+      // centro entre balón y jugador humano (con peso al balón) y zoom para que ambos entren
+      const cx = player ? focus.x * 0.75 + player.x * 0.25 : focus.x;
+      const fx = THREE.MathUtils.clamp(cx * 0.9, -L / 2 + 8, L / 2 - 8);
       T.set(fx, h, dist + focus.z * 0.15);
-      Lk.set(fx + (focus.x - fx) * 0.6, 0, focus.z * 0.55 + 2);
+      Lk.set(fx + (cx - fx) * 0.6, 0, focus.z * 0.55 + 2);
       fov = (big ? 26 : 30) * this.zoom * (narrow ? 1.5 : 1);
+      fov = this.fitFov(fov, player, focus, Lk, dist, aspect, big ? 7 : 4);
     } else if (view === 'side') {
       const dist = W / 2 + (L > 30 ? 12 : 11);
-      T.set(focus.x * 0.85, L > 30 ? 9 : 8, dist);
-      Lk.set(focus.x, 0, focus.z * 0.6);
+      const cx = player ? focus.x * 0.78 + player.x * 0.22 : focus.x;
+      T.set(cx * 0.85, L > 30 ? 9 : 8, dist);
+      Lk.set(cx, 0, focus.z * 0.6);
       fov = 40 * this.zoom * (narrow ? 1.4 : 1);
+      fov = this.fitFov(fov, player, focus, Lk, dist, aspect, 3);
     } else if (view === 'dynamic') {
+      // entre el jugador controlado y el balón, alejándose cuanto más separados estén
       const p = player || focus;
-      T.set(p.x - attackDir * 9, 7.5, p.z + 9);
-      Lk.set(focus.x + attackDir * 4, 0.5, focus.z);
+      const mx = focus.x * 0.6 + p.x * 0.4,
+        mz = focus.z * 0.6 + p.z * 0.4;
+      const sep = Math.min(30, Math.hypot(focus.x - p.x, focus.z - p.z));
+      const back = 9 + sep * 0.45;
+      T.set(mx - attackDir * back, 7.5 + sep * 0.25, mz + back);
+      Lk.set(mx + attackDir * 3, 0.5, mz);
       fov = 46 * (narrow ? 1.25 : 1);
       lerp = 2.6;
     } else if (view === 'behind') {
@@ -133,12 +165,15 @@ export class CameraRig {
     if (this.first) {
       this.pos.copy(T);
       this.look.copy(Lk);
+      this.vel.set(0, 0, 0);
+      this.lvel.set(0, 0, 0);
       this.fov = fov;
       this.first = false;
     }
+    // muelles críticamente amortiguados (arranca y frena suave, sin efecto goma)
     const k = 1 - Math.exp(-dt * lerp);
-    this.pos.lerp(T, k);
-    this.look.lerp(Lk, 1 - Math.exp(-dt * lerp * 1.6));
+    spring(this.pos, this.vel, T, lerp * 2, dt);
+    spring(this.look, this.lvel, Lk, lerp * 3, dt);
     this.fov += (fov - this.fov) * k;
     this.cam.position.copy(this.pos);
     if (this.shake > 0.001) {

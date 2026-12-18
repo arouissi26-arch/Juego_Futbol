@@ -523,8 +523,14 @@ export class Game {
     const dir = h0 ? attackDir(s, h0.team) : 1;
     const focus = this._focus || (this._focus = new THREE.Vector3());
     if (this.state !== 'intro') {
+      // anticipación: la cámara mira hacia donde va el balón (hasta 7 m por delante)
       const bp = this.ball.group.position;
-      focus.lerp(bp, 1 - Math.exp(-dt * 6));
+      const ahead = this._ahead || (this._ahead = new THREE.Vector3());
+      const lk = s.ball.owner >= 0 ? 0.25 : 0.4;
+      ahead.set(s.ball.vx * lk, 0, s.ball.vz * lk);
+      if (ahead.length() > 7) ahead.setLength(7);
+      ahead.add(bp);
+      focus.lerp(ahead, 1 - Math.exp(-dt * 5));
       this.rig.update(dt, focus, hp ? this.views[hp.i].ch.root.position : null, dir, this.aspect);
     }
     this.updateHUD(dt);

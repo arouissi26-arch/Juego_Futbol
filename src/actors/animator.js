@@ -55,6 +55,17 @@ export class PlayerAnimator {
     this.prevSpeed = 0;
     this.look = new THREE.Quaternion();
     this.bones = ch.bones;
+    // eje «adelante» de la cabeza en su espacio local, medido en la pose de reposo
+    // (el personaje mira a +z de su raíz en reposo)
+    this.headFwd = null;
+    this.lookDir = null; // dirección de mirada suavizada (espacio de la raíz)
+    const head = ch.bones?.Head;
+    if (head) {
+      ch.root.updateMatrixWorld(true);
+      const rq = ch.root.getWorldQuaternion(new THREE.Quaternion());
+      const hq = head.getWorldQuaternion(new THREE.Quaternion());
+      this.headFwd = new THREE.Vector3(0, 0, 1).applyQuaternion(rq).applyQuaternion(hq.invert()).normalize();
+    }
   }
 
   // Elige el clip de acción para el estado de la simulación.
@@ -221,42 +232,55 @@ export class PlayerAnimator {
       _q.setFromEuler(_e);
       hips.quaternion.premultiply(_q);
     }
-    // mirada: cabeza y cuello giran hacia el punto de interés (límite ±70° de giro, ±35° de cabeceo)
+    // mirada: el cuello y la cabeza giran hacia el punto de interés con la rotación mínima desde
+    // donde ya mira la animación; objetivo limitado respecto al cuerpo (±65° de giro, −20°…+28° de cabeceo)
+    // y suavizado en el tiempo, para que nunca «se doble» la cabeza sobre el pecho
     const head = B.Head,
       neck = B.Neck;
     if (
       !head ||
+      !neck ||
+      !this.headFwd ||
       s.lookX == null ||
       (s.act && /gkDive|slide|fall|getUp|bicycle|header|celebrate/.test(s.act.type))
-    )
+    ) {
+      this.lookDir = null;
       return;
-    this.ch.root.updateMatrixWorld(true);
+    }
+    const root = this.ch.root;
+    root.updateMatrixWorld(true);
     head.getWorldPosition(_v);
     _v2.set(s.lookX, s.lookY, s.lookZ).sub(_v);
-    if (_v2.lengthSq() < 0.04) return;
-    // dirección en el espacio del cuerpo (raíz): +z adelante
-    _q.copy(this.ch.root.quaternion).invert();
-    _v2.applyQuaternion(_q).normalize();
+    if (_v2.lengthSq() < 0.09) return;
+    root.getWorldQuaternion(_q);
+    _q2.copy(_q).invert();
+    _v2.applyQuaternion(_q2).normalize(); // en espacio de la raíz: +z adelante, +y arriba
     let yaw = Math.atan2(_v2.x, _v2.z);
-    let pit = -Math.asin(THREE.MathUtils.clamp(_v2.y, -1, 1));
-    yaw = THREE.MathUtils.clamp(yaw, -1.2, 1.2);
-    pit = THREE.MathUtils.clamp(pit, -0.45, 0.6);
-    // aplicar en espacio del mundo y convertir a local de cada hueso
-    const apply = (bone, f) => {
-      _e.set(pit * f, yaw * f, 0, 'YXZ');
-      _q.setFromEuler(_e);
-      _q.premultiply(this.ch.root.quaternion);
-      _q2.copy(this.ch.root.quaternion).invert();
-      _q.multiply(_q2); // rotación delta en mundo
-      bone.parent.getWorldQuaternion(_q2);
-      _q2.invert();
+    let pit = Math.asin(THREE.MathUtils.clamp(_v2.y, -1, 1)); // + arriba
+    yaw = THREE.MathUtils.clamp(yaw, -1.13, 1.13);
+    pit = THREE.MathUtils.clamp(pit, -0.49, 0.35); // mirar abajo como mucho ~28°
+    const cp = Math.cos(pit);
+    _v.set(Math.sin(yaw) * cp, Math.sin(pit), Math.cos(yaw) * cp);
+    if (!this.lookDir) this.lookDir = _v.clone();
+    else this.lookDir.lerp(_v, 1 - Math.exp(-dt * 9)).normalize();
+    // dirección objetivo en el mundo
+    const target = _v.copy(this.lookDir).applyQuaternion(_q);
+    const turn = (bone, frac, maxAng) => {
       bone.getWorldQuaternion(_q3);
-      _q3.premultiply(_q);
+      const cur = _v2.copy(this.headFwd).applyQuaternion(head.getWorldQuaternion(_q2));
+      const ang = cur.angleTo(target);
+      if (ang < 1e-3) return;
+      _q2.setFromUnitVectors(cur, target); // delta mínima en el mundo
+      const f = Math.min(frac, maxAng / ang);
+      _q2.slerp(_q.identity(), 1 - f);
+      _q3.premultiply(_q2); // nueva orientación mundial del hueso
+      bone.parent.getWorldQuaternion(_q2).invert();
       bone.quaternion.copy(_q2.multiply(_q3));
       bone.updateMatrixWorld(true);
+      root.getWorldQuaternion(_q); // restaurar (se usó como temporal)
     };
-    apply(neck, 0.35);
-    apply(head, 0.55);
+    turn(neck, 0.4, 0.45);
+    turn(head, 1, 0.6);
   }
 
   dispose() {

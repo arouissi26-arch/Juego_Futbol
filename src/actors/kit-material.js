@@ -31,6 +31,8 @@ float kHash(vec3 p){ p = fract(p*0.3183099+0.1); p *= 17.0; return fract(p.x*p.y
 float kNoise(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.0-2.0*f);
   return mix(mix(mix(kHash(i),kHash(i+vec3(1,0,0)),f.x),mix(kHash(i+vec3(0,1,0)),kHash(i+vec3(1,1,0)),f.x),f.y),
              mix(mix(kHash(i+vec3(0,0,1)),kHash(i+vec3(1,0,1)),f.x),mix(kHash(i+vec3(0,1,1)),kHash(i+vec3(1,1,1)),f.x),f.y),f.z); }
+// banda [a, b] en el parámetro del miembro, suavizada con derivadas (sin dientes ni puntos entre triángulos)
+float kBand(float x, float a, float b){ float w = max(fwidth(x) * 1.2, 0.004); return smoothstep(a - w, a + w, x) * (1.0 - smoothstep(b - w, b + w, x)); }
 vec4 atlasRect(vec2 uv, vec4 r){ if(uv.x<0.0||uv.y<0.0||uv.x>1.0||uv.y>1.0) return vec4(0.0); return texture2D(uAtlas, r.xy + uv*r.zw); }
 // Rectángulos del atlas (x, y, ancho, alto) en coordenadas 0..1; v = 0 arriba en el canvas
 const vec4 R_CREST = vec4(0.0, 0.75, 0.25, 0.25);
@@ -89,15 +91,15 @@ if (neckSkin) {
   } else { kc = uShorts; isCloth = 1.0; isSkin = 0.0; bumpAmt = 0.8; }
 } else if (zone < 2.5) {
   if (t < uSleeve) { kc = (uPattern > 4.5 && uPattern < 5.5) ? uShirt2 : uShirt; isCloth = 1.0; isSkin = 0.0; bumpAmt = 1.0;
-    if (t > uSleeve - 0.035) kc = uShirt2;
+    kc = mix(kc, uShirt2, kBand(t, uSleeve - 0.06, uSleeve + 0.01));
     if (uPattern > 0.5 && uPattern < 1.5 && t < 0.3 && fract(ang * 2.3) < 0.5) kc = uShirt2; }
   if (uGk > 0.5 && t > 0.94) { kc = uGlove; isCloth = 0.0; isSkin = 0.0; kRough = 0.7; }
 } else if (zone < 4.5) {
   if (t < uShortsLen) { kc = uShorts; isCloth = 1.0; isSkin = 0.0; bumpAmt = 0.8;
-    if (t > uShortsLen - 0.03) kc = uShorts2;
+    kc = mix(kc, uShorts2, kBand(t, uShortsLen - 0.05, uShortsLen + 0.01));
     if (vBindN.z > 0.2 && side > 0.0) { vec4 d = atlasRect(vec2((vBind.x - 0.13) / 0.05 + 0.5, (vBind.y - 0.8) / 0.07 + 0.5), digitRect(uDigits.y)); kc = mix(kc, d.rgb, d.a * uDigits.w); }
   } else if (t > uSockTop) { kc = uSocks; isCloth = 1.0; isSkin = 0.0; bumpAmt = 0.5;
-    if (t < uSockTop + 0.05) kc = uSocks2; }
+    kc = mix(kc, uSocks2, kBand(t, uSockTop - 0.01, uSockTop + 0.07)); }
 } else if (zone < 6.5) {
   isSkin = 0.0; isBoot = 1.0; kc = uBoots; kRough = mix(0.55, 0.22, uBootGloss);
   if (vBind.y < 0.026) { kc = uSole; kRough = 0.6; }

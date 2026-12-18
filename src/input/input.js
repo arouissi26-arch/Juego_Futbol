@@ -11,7 +11,7 @@ export const ACTIONS_UI = {
   sprint: 'Sprint',
   switch: 'Cambiar jugador',
   skill: 'Regate / tiro con efecto',
-  tackle: 'Entrada',
+  tackle: 'Entrada · con balón: conducción pegada',
 };
 export const DEFAULT_KEYS = {
   kb1: {

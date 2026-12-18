@@ -245,7 +245,7 @@ function startRestart(m, type, team, x, z, extra = {}) {
       if (gk && p.i === gk.i) return [gx - Math.sign(gx) * 0.2, 0];
       if (p.i === m.restart.taker) return [x - Math.sign(gx) * 1.6, z];
       const dir = -Math.sign(gx);
-      const [fx, fz] = formationPos(m, p);
+      const fz = formationPos(m, p)[1];
       return [
         gx + dir * (md.area.depth + 2 + (p.slot % 3)),
         clamp(fz * 0.6, -md.area.width / 2, md.area.width / 2),
@@ -421,7 +421,6 @@ function tryControl(m) {
   if (b.owner >= 0 || b.held >= 0) return;
   let best = null,
     bd = 1e9;
-  const bv = hyp(b.vx, b.vz);
   for (const p of m.players) {
     if (p.off || p.down > 0 || p.cool > 0) continue;
     if (
@@ -938,7 +937,6 @@ export function switchHuman(m, h, toIndex) {
 }
 
 function humanKickTarget(m, p, btn, power, cmd) {
-  const b = m.ball;
   const dir = attackDir(m, p.team);
   let ax = cmd.mx,
     az = cmd.mz;
@@ -1106,10 +1104,12 @@ function humanTick(m, h, cmd, dt) {
   }
   // movimiento
   const sl = Math.min(1, hyp(cmd.mx, cmd.mz));
-  const top = topSpeed(m, p, !!cmd.sprint);
+  // con balón, mantener «entrada» = conducción pegada: más lento, balón al pie, giros cerrados
+  const close = has && !!cmd.tackle;
+  const top = topSpeed(m, p, !!cmd.sprint && !close) * (close ? 0.55 : 1);
   p.ai.dvx = sl > 0.15 ? (cmd.mx / Math.max(sl, 1e-6)) * sl * top : 0;
   p.ai.dvz = sl > 0.15 ? (cmd.mz / Math.max(sl, 1e-6)) * sl * top : 0;
-  p.ai.sprint = cmd.sprint ? 1 : 0;
+  p.ai.sprint = cmd.sprint && !close ? 1 : 0;
   // pulsar pase sin balón y en defensa: contener (presión controlada)
   if (!has && cmd.pass && !h.charge && b.owner >= 0 && m.players[b.owner].team !== p.team && sl < 0.2) {
     const o = m.players[b.owner];

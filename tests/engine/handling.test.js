@@ -26,3 +26,8 @@ test('parada con balón en < 1,2 m sin perderlo', () => {
   assert.ok(r.stopDist < 1.2, `stop ${r.stopDist}`);
   assert.equal(r.stopLost, false);
 });
+test('conducción pegada: más lenta y con el balón más cerca que la normal', () => {
+  assert.equal(r.closeLost, false);
+  assert.ok(r.closeMaxBall < r.zigzagMaxBall, `pegada ${r.closeMaxBall} / normal ${r.zigzagMaxBall}`);
+  assert.ok(r.closeTop < 4, `velocidad ${r.closeTop}`);
+});

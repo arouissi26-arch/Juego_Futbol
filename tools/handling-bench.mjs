@@ -77,6 +77,17 @@ export function measure() {
     r.zigzagLost = s.lost ? s.lostAt : false;
     r.zigzagMaxBall = +Math.max(...s.ballD.slice(30)).toFixed(2);
   }
+  // 3b) zigzag en conducción pegada (mantener «entrada» con balón)
+  {
+    const s = scenario(
+      'zigzagClose',
+      (t) => ({ mx: 0.7, mz: Math.floor(t / 0.6) % 2 ? 0.7 : -0.7, tackle: 1 }),
+      { secs: 5 },
+    );
+    r.closeLost = s.lost ? s.lostAt : false;
+    r.closeMaxBall = +Math.max(...s.ballD.slice(30)).toFixed(2);
+    r.closeTop = +Math.max(...s.speed).toFixed(2);
+  }
   // 4) sprint con balón: distancia máxima del balón (conducción larga) y conservación
   {
     const s = scenario('sprint', () => ({ mx: 1, sprint: 1 }), { secs: 4 });

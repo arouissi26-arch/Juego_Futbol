@@ -4,7 +4,6 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { Document, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
-import { quantize, meshopt } from '@gltf-transform/functions';
 import { MeshoptSimplifier, MeshoptEncoder } from 'meshoptimizer';
 
 const SRC = new URL('./makehuman-cc0/', import.meta.url);

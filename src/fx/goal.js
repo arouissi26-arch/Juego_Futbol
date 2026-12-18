@@ -93,9 +93,6 @@ export function createGoal(mode, side, { quality = 'high' } = {}) {
   // panel trasero: inclinado desde el larguero (un poco atrás) hasta el fondo en el suelo
   const backNet = mkPanel(gw, Math.hypot(gh, depth * 0.55), nx, ny);
   backNet.rotation.y = Math.PI / 2;
-  const tilt = Math.atan2(depth * 0.55, gh);
-  backNet.rotation.order = 'YXZ';
-  backNet.rotation.x = side * tilt * 0;
   // colocamos sus vértices a mano para la geometría inclinada
   const pos = backNet.geometry.attributes.position;
   const rest = new Float32Array(pos.count * 3);

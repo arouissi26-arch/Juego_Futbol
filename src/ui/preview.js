@@ -18,7 +18,11 @@ export class MenuPreview {
     this.yaw = -0.35;
     this.drag = null;
     const s = this.scene;
-    s.add(new THREE.HemisphereLight(0x8fa8ff, 0x1a1410, 0.6));
+    s.add(new THREE.HemisphereLight(0x8fa8ff, 0x4a3c30, 0.75));
+    // relleno frontal bajo: sin él, las zonas que miran abajo (entrepierna, axilas) quedan negras
+    const fill = new THREE.DirectionalLight(0xffe8d0, 0.9);
+    fill.position.set(0.5, 0.6, 6);
+    s.add(fill);
     const key = new THREE.SpotLight(0xfff1dc, 260, 30, 0.5, 0.5);
     key.position.set(3, 8, 5);
     key.castShadow = true;

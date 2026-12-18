@@ -5,6 +5,13 @@ import { MODES } from '../modes/modes.js';
 import { DEFAULT_TEAMS } from '../ui/teams.js';
 import { NET, QUICK_CHAT } from './protocol.js';
 
+// texto de otros jugadores: siempre escapado antes de ir a innerHTML
+const esc = (t) =>
+  String(t).replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  );
+
 const KEY = 'rf.online.v1';
 const POS = {
   sala: ['Portero', 'Cierre izq.', 'Cierre der.', 'Ala', 'Pívot'],
@@ -102,7 +109,7 @@ export class OnlineUI {
         .map((slot) => {
           const p = l.players.find((q) => q.team === t && q.slot === slot);
           const mine = p && p.id === c.id;
-          return `<button class="rf-chip" data-team="${t}" data-slot="${slot}" style="--c:${p ? team.colors.shirt : '#555'};text-align:left;${mine ? 'outline:2px solid var(--acc)' : ''}">${names[slot] || 'Pos. ' + (slot + 1)}: ${p ? p.name + (p.online ? '' : ' (desconectado)') : '<i style="color:var(--dim)">IA</i>'}</button>`;
+          return `<button class="rf-chip" data-team="${t}" data-slot="${slot}" style="--c:${p ? team.colors.shirt : '#555'};text-align:left;${mine ? 'outline:2px solid var(--acc)' : ''}">${names[slot] || 'Pos. ' + (slot + 1)}: ${p ? esc(p.name) + (p.online ? '' : ' (desconectado)') : '<i style="color:var(--dim)">IA</i>'}</button>`;
         })
         .join('');
       return `<div><h3>${team.name}</h3>${rows}</div>`;

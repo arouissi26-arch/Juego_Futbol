@@ -9,6 +9,15 @@ import { MODES } from '../src/modes/modes.js';
 import { DEFAULT_TEAMS, rosterFor } from '../src/ui/teams.js';
 import { NET, unpackCmd, roomCode, stateForWire, QUICK_CHAT } from '../src/net/protocol.js';
 
+// Nombres: solo letras, números, espacio y - _ . (se muestran a los demás jugadores)
+export function cleanName(n) {
+  const c = String(n ?? '')
+    .replace(/[^\p{L}\p{N} _.-]/gu, '')
+    .trim()
+    .slice(0, 16);
+  return c || 'Jugador';
+}
+
 export function startServer({ port = +process.env.PORT || NET.port, log = console.log } = {}) {
   const rooms = new Map();
   const http = createServer((req, res) => {
@@ -16,7 +25,12 @@ export function startServer({ port = +process.env.PORT || NET.port, log = consol
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
     res.end(JSON.stringify({ ok: true, rooms: rooms.size }));
   });
-  const wss = new WebSocketServer({ server: http, perMessageDeflate: { threshold: 512 } });
+  // maxPayload: los mensajes del juego ocupan bytes; nada legítimo se acerca a 16 KiB
+  const wss = new WebSocketServer({
+    server: http,
+    maxPayload: 16 * 1024,
+    perMessageDeflate: { threshold: 512 },
+  });
   const send = (ws, msg) => ws && ws.readyState === 1 && ws.send(JSON.stringify(msg));
 
   function lobby(room) {
@@ -161,7 +175,7 @@ export function startServer({ port = +process.env.PORT || NET.port, log = consol
         me = {
           id: randomBytes(4).toString('hex'),
           token: randomBytes(12).toString('hex'),
-          name: String(msg.name || 'Jugador').slice(0, 16),
+          name: cleanName(msg.name),
           team,
           slot: -1,
           ws,

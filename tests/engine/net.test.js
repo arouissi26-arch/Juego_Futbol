@@ -168,3 +168,11 @@ test('reconexión: la IA lleva al jugador mientras está fuera y la persona lo r
     srv.close();
   }
 });
+
+test('los nombres de jugador se limpian en el servidor (sin HTML)', async () => {
+  const { cleanName } = await import('../../server/index.js');
+  assert.equal(cleanName('<svg/onload=x>'), 'svgonloadx');
+  assert.equal(cleanName('  José_99 '), 'José_99');
+  assert.equal(cleanName(''), 'Jugador');
+  assert.ok(cleanName('a'.repeat(40)).length <= 16);
+});

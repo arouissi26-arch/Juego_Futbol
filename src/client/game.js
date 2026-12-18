@@ -845,7 +845,8 @@ export class Game {
     this.tags = s.humans.map((h, k) => {
       const t = document.createElement('div');
       t.className = 'rf-tag';
-      t.innerHTML = `<span>${this.cfg.humans[k].name || 'J' + (k + 1)}</span><i><em></em></i>`;
+      t.innerHTML = `<span></span><i><em></em></i>`;
+      t.querySelector('span').textContent = this.cfg.humans[k].name || 'J' + (k + 1); // nombres de otros jugadores: nunca como HTML
       t.style.setProperty('--c', HUMAN_COLORS[k % HUMAN_COLORS.length]);
       tags.appendChild(t);
       return t;
